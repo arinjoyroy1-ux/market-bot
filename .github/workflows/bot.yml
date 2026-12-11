@@ -1,0 +1,67 @@
+name: Market bot
+
+on:
+  schedule:
+    - cron: "50 3-9 * * 1-5"    # snapshots 09:20–15:20 IST at :50 UTC = :20 IST
+    - cron: "20 4-10 * * 1-5"   # snapshots 09:50–15:50 IST
+    - cron: "30 1-9 * * 1-5"    # login check 07:00–15:00 IST
+    - cron: "0 2-10 * * 1-5"    # login check 07:30–15:30 IST
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [snapshot, remind, kite-login, test-email, test-push, refresh]
+        default: snapshot
+      request_token:
+        description: Kite request token (filled in by the app)
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: bot/requirements.txt
+      - run: pip install -q -r bot/requirements.txt
+      - name: Run
+        run: python bot/run.py
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          ACTION: ${{ inputs.action }}
+          REQUEST_TOKEN: ${{ inputs.request_token }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          IND_CLIENT_ID: ${{ secrets.IND_CLIENT_ID }}
+          IND_MPIN: ${{ secrets.IND_MPIN }}
+          IND_TOTP_SECRET: ${{ secrets.IND_TOTP_SECRET }}
+          IND_NIFTY_CODE: ${{ vars.IND_NIFTY_CODE }}
+          IND_SENSEX_CODE: ${{ vars.IND_SENSEX_CODE }}
+          KITE_API_KEY: ${{ vars.KITE_API_KEY }}
+          KITE_API_SECRET: ${{ secrets.KITE_API_SECRET }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          REMIND_BY_EMAIL: ${{ vars.REMIND_BY_EMAIL }}
+      - name: Save readings
+        run: |
+          git config user.name "market-bot"
+          git config user.email "market-bot@users.noreply.github.com"
+          git add docs/data state
+          git diff --cached --quiet && exit 0
+          git commit -q -m "readings $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kite login</title>
+<meta name="claude:search" content="A small page that finishes a Zerodha Kite login for a market dashboard. It hands the login to the bot, shows progress, then returns to the dashboard.">
+<meta name="theme-color" content="#b8f5d0">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#b8f5d0;color:#000;font:17px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+main{max-width:440px;width:100%}
+h1{font:700 clamp(30px,8vw,42px)/1.05 "Space Grotesk",sans-serif;margin:0 0 12px}
+p{margin:0 0 14px}
+.steps{list-style:none;padding:0;margin:20px 0}
+.steps li{padding:10px 0;border-top:2px solid #0002;display:flex;gap:10px;align-items:center}
+.steps i{width:22px;height:22px;border-radius:50%;border:2px solid #000;flex:none;font-style:normal;display:grid;place-items:center;font-size:13px}
+.steps li.done i{background:#000;color:#b8f5d0}
+.steps li.now i{border-style:dashed}
+a,button{font:600 17px Inter,sans-serif;min-height:48px;padding:0 18px;border-radius:12px;border:2px solid #000;background:#000;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;width:100%}
+input{font:16px Inter,sans-serif;min-height:46px;width:100%;padding:0 12px;border-radius:10px;border:2px solid #000;margin:4px 0 10px}
+label{font-size:14px;font-weight:600}
+#connect{display:none}
+</style></head><body>
+<main>
+  <h1 id="h">Finishing your Kite login</h1>
+  <p id="p">Handing the login to your bot. This takes about a minute.</p>
+  <ol class="steps">
+    <li id="s1" class="now"><i>1</i>Zerodha approved the login</li>
+    <li id="s2"><i>2</i>Bot is saving it</li>
+    <li id="s3"><i>3</i>Ready for today's snapshots</li>
+  </ol>
+  <form id="connect">
+    <p>Connect this phone once so it can start your bot.</p>
+    <label for="ghToken">GitHub token</label><input id="ghToken" autocomplete="off" placeholder="github_pat_…">
+    <label for="ghRepo">Repository</label><input id="ghRepo" autocomplete="off" placeholder="your-name/market-bot">
+    <button>Save and continue</button>
+  </form>
+  <a href="./" id="back">Back to Market bot</a>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search), token = q.get('request_token');
+const set = (id, cls) => { $(id).className = cls; };
+const guessRepo = () => { const h = location.hostname.split('.')[0], p = location.pathname.split('/').filter(Boolean)[0]; return location.hostname.endsWith('github.io') && p ? `${h}/${p}` : ''; };
+const gh = () => { try { return JSON.parse(localStorage.getItem('mb-gh') || 'null'); } catch (e) { return null; } };
+
+async function waitForLogin(start) {
+  for (let i = 0; i < 24; i++) {
+    await new Promise(r => setTimeout(r, 8000));
+    try {
+      const d = await (await fetch('data/latest.json?t=' + Date.now(), {cache: 'no-store'})).json();
+      const ok = d.logins?.Zerodha?.ok && d.updated && new Date(d.updated) > start;
+      if (ok) { set('s2', 'done'); set('s3', 'done'); $('h').textContent = 'Logged in to Kite'; $('p').textContent = 'Your Zerodha snapshots will run today.'; setTimeout(() => location.replace('./'), 2500); return; }
+      const last = (d.log || [])[0]?.text || '';
+      if (/Kite login failed/.test(last) && new Date(d.updated) > start) { $('h').textContent = 'Kite login failed'; $('p').textContent = last + ' Go back and tap Log in to Kite again.'; return; }
+    } catch (e) {}
+  }
+  $('h').textContent = 'Still working'; $('p').textContent = 'GitHub is slow right now. Go back to Market bot; the login shows as done once the bot finishes.';
+}
+
+async function go() {
+  if (q.get('status') !== 'success' || !token) { $('h').textContent = 'Kite login cancelled'; $('p').textContent = 'Go back and tap Log in to Kite to try again.'; set('s1', ''); return; }
+  set('s1', 'done'); set('s2', 'now');
+  const g = gh();
+  if (!g?.token || !g?.repo) { $('connect').style.display = 'block'; $('ghRepo').value = guessRepo(); $('p').textContent = 'One more step.'; return; }
+  const start = new Date(Date.now() - 5000);
+  try {
+    const r = await fetch(`https://api.github.com/repos/${g.repo}/actions/workflows/bot.yml/dispatches`, {method: 'POST',
+      headers: {Authorization: 'Bearer ' + g.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json'},
+      body: JSON.stringify({ref: 'main', inputs: {action: 'kite-login', request_token: token}})});
+    if (r.status !== 204) { $('h').textContent = 'GitHub refused the token'; $('p').textContent = `Error ${r.status}. Check the token can run Actions on ${g.repo}, then log in to Kite again.`; return; }
+    history.replaceState(null, '', location.pathname);
+    waitForLogin(start);
+  } catch (e) { $('h').textContent = 'No connection'; $('p').textContent = 'Check your internet, then log in to Kite again.'; }
+}
+$('connect').onsubmit = e => {
+  e.preventDefault();
+  const t = $('ghToken').value.trim(), repo = $('ghRepo').value.trim();
+  if (!t || !repo.includes('/')) return;
+  try { localStorage.setItem('mb-gh', JSON.stringify({token: t, repo})); } catch (err) {}
+  $('connect').style.display = 'none'; go();
+};
+go();
+}
+</script>
+</body></html>
