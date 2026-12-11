@@ -1,0 +1,9 @@
+{
+  "name": "market-bot",
+  "private": true,
+  "type": "module",
+  "description": "NIFTY & SENSEX option snapshots and login reminders, as a phone app on Netlify",
+  "dependencies": {
+    "@netlify/blobs": "11.1.10"
+  }
+}
