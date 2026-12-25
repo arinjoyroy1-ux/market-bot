@@ -29,16 +29,18 @@ body>canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .bar{width:150px;height:8px;background:rgba(0,0,0,.55);border:2px solid rgba(0,0,0,.75);border-radius:4px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;width:100%;background:#ff4d6d;transition:width .2s}
 #mm{width:180px;height:180px;border-radius:50%;border:4px solid rgba(18,15,20,.85);box-shadow:0 6px 20px rgba(0,0,0,.5)}
-#obj{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 740px));text-align:center;font-size:19px;font-weight:600;color:var(--cream);background:rgba(18,15,20,.72);padding:6px 16px;border-radius:6px;border-left:4px solid var(--saf)}
+#job{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 740px));display:flex;flex-direction:column;align-items:center;gap:6px}
+#obj{max-width:100%;text-align:center;font-size:19px;font-weight:600;color:var(--cream);background:rgba(18,15,20,.72);padding:6px 16px;border-radius:6px;border-left:4px solid var(--saf)}
 #obj:empty{display:none}
-#timer{position:absolute;top:58px;left:50%;transform:translateX(-50%);font:700 40px/1 Teko,sans-serif;text-shadow:0 2px 0 #000}
+#timer:empty{display:none}
+#timer{font:700 40px/1 Teko,sans-serif;text-shadow:0 2px 0 #000}
 #timer.low{color:#ff5a5a}
 #sub{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);width:min(700px,92vw);text-align:center;text-shadow:0 2px 0 #000,0 0 12px #000;opacity:0;transition:opacity .2s}
 #sub.on{opacity:1}
 #sub b{color:var(--gold);margin-right:8px;font-size:21px}
 #sub span{font-size:22px;font-weight:600}
 #sub small{display:block;font-size:16px;color:#d9d3cc;margin-top:2px}
-#big{position:absolute;top:32%;left:0;right:0;text-align:center;font:700 clamp(54px,11vw,120px)/.9 Teko,sans-serif;color:var(--gold);text-shadow:0 5px 0 #000,0 0 30px rgba(0,0,0,.6);opacity:0;transform:scale(.92);transition:opacity .3s,transform .3s}
+#big{position:absolute;bottom:calc(50% + 8px);left:0;right:0;text-align:center;font:700 clamp(54px,11vw,120px)/.9 Teko,sans-serif;color:var(--gold);text-shadow:0 5px 0 #000,0 0 30px rgba(0,0,0,.6);opacity:0;transform:scale(.92);transition:opacity .3s,transform .3s}
 #big small{display:block;font:600 clamp(18px,3vw,28px) Hind,sans-serif;color:#fff;margin-top:8px}
 #big.on{opacity:1;transform:none}#big.red{color:#ff3b3b}
 #zone{position:absolute;bottom:24px;right:26px;text-align:right;font:700 clamp(32px,5vw,52px)/.9 Teko,sans-serif;color:var(--cream);text-shadow:0 3px 0 #000;opacity:0;transition:opacity .6s}
@@ -49,7 +51,7 @@ body>canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #speedo .bar i{background:var(--saf)}
 #help{position:absolute;left:18px;top:14px;width:max-content;background:rgba(18,15,20,.7);padding:8px 12px;border-radius:8px;font-size:14px;color:#ddd;line-height:1.6;transition:opacity 1s}
 #help b{background:#2c2730;color:#fff;border-radius:3px;padding:0 5px;margin-right:3px}
-#bust{position:absolute;top:100px;left:50%;transform:translateX(-50%);width:200px}
+#bust{width:200px;max-width:100%}
 #bust i{background:#4b8bff}
 .tag{position:absolute;transform:translate(-50%,-100%);background:rgba(255,255,255,.95);color:#1b1418;padding:5px 10px;border-radius:12px;font-size:15px;font-weight:600;max-width:240px;text-align:center;line-height:1.25;box-shadow:0 3px 10px rgba(0,0,0,.35)}
 .tag::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:rgba(255,255,255,.95)}
@@ -85,10 +87,25 @@ body.touch #touch{display:block}body.touch #help,body.touch #cross{display:none}
 .tb.dn{background:rgba(255,138,31,.65)}
 #stk{position:absolute;width:130px;height:130px;margin:-65px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(18,15,20,.25);display:none}
 #stk i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.55)}
-@media(max-width:1000px){#obj{max-width:calc(100vw - 420px)}#help{display:none}}
-@media(max-width:700px){#mm{width:120px;height:120px}#money{font-size:32px}.bar{width:110px}#obj{top:auto;bottom:190px;max-width:92vw;font-size:17px}#timer{top:14px;left:16px;transform:none}#sub{bottom:240px}#zone{display:none}body.touch #speedo{bottom:auto;top:150px;left:auto;right:14px}}
-@media(max-width:700px){#timer{left:80px;top:20px;font-size:32px}#sub{bottom:258px}#big{top:24%}#prompt{top:calc(50% + 10px)}}
-@media(max-height:500px){#mm{width:112px;height:112px}#money{font-size:28px}#clock{font-size:20px}#stars{font-size:19px}.bar{width:110px}#obj{left:78px;right:auto;transform:none;text-align:left;font-size:14px;line-height:1.25;padding:5px 12px;max-width:min(360px,40vw)}#timer{left:auto;right:calc(50% - 64px);top:10px;transform:none;font-size:30px}#big{top:22%;font-size:56px}#big small{font-size:16px;margin-top:2px}#zone{display:none}#sub{bottom:12px;width:54vw}#sub b{font-size:16px}#sub span{font-size:17px}#sub small{font-size:13px}#prompt{top:calc(50% + 12px);font-size:15px}body.touch #speedo{bottom:auto;top:62px;left:14px;padding:3px 10px 6px}#speedo b{font-size:30px}}
+body.touch #sub{bottom:212px}body.touch #speedo{top:212px;right:14px;bottom:auto;left:auto}body.touch #zone{top:312px;right:16px;bottom:auto;font-size:32px}body.touch .hud:has(#big.on) #zone,body.touch .hud:has(#big.on) #speedo{visibility:hidden}
+@media(min-aspect-ratio:1/1){body.touch #sub{bottom:40px;left:256px;right:256px;width:auto;transform:none}}
+@media(max-width:1000px){#help{display:none}#sub{bottom:112px}#obj{text-align:left}
+  #job{left:18px;transform:none;align-items:flex-start;max-width:calc(100vw - 392px)}body.touch #job{left:78px;max-width:calc(100vw - 452px)}}
+/* upright phones and narrow panes */
+@media(max-width:700px) and (min-height:501px){#mm{width:120px;height:120px}#money{font-size:32px}.bar{width:110px}
+  #job,body.touch #job{top:150px;left:14px;max-width:calc(100vw - 146px)}#obj{font-size:16px}#timer{font-size:32px}#prompt{top:calc(50% + 10px)}
+  #sub b{font-size:17px}#sub span{font-size:18px}#sub small{font-size:14px}#zone{font-size:26px;max-width:50vw}
+  body.touch #speedo{top:150px;padding:4px 10px 8px}body.touch #speedo b{font-size:36px}body.touch #speedo .bar{width:84px}body.touch #zone{top:222px;right:14px;max-width:112px;font-size:18px}#zone small{font-size:14px}
+  .hud:has(#big.on) #job,.hud:has(#big.on) #zone,body.touch .hud:has(#big.on) #speedo,body.touch .hud:has(#sub.on) #prompt{visibility:hidden}}
+/* phones held sideways and very short windows */
+@media(max-height:500px){#help{display:none}#mm{width:112px;height:112px}#money{font-size:28px}#clock{font-size:20px}#stars{font-size:19px}.bar{width:110px}
+  #job,body.touch #job{top:12px;left:78px;transform:none;flex-flow:row wrap;align-items:center;gap:4px 12px;width:calc(100vw - 340px);max-width:none}
+  #obj{text-align:left;font-size:14px;line-height:1.25;padding:5px 12px;max-width:min(360px,calc(100% - 84px))}#timer{font-size:30px}#bust{margin-left:76px}
+  #big{font-size:56px}#big small{font-size:16px;margin-top:2px}#prompt{top:calc(50% + 12px);font-size:15px}
+  #sub{bottom:12px;width:54vw}body.touch #sub{bottom:12px;left:16px;right:256px;width:auto;transform:none}#sub b{font-size:16px}#sub span{font-size:17px}#sub small{font-size:13px}
+  #zone,body.touch #zone{top:98px;right:146px;bottom:auto;font-size:18px;max-width:240px}#zone small{font-size:13px}.hud:has(#big.on) #zone{visibility:hidden}
+  #speedo{padding:3px 10px 6px}#speedo b{font-size:30px}body.touch #speedo{top:80px;left:14px;right:auto;bottom:auto}}
+@media(max-height:360px){#big{font-size:44px}}
 @media(prefers-reduced-motion:reduce){#big,#sub,#zone{transition:none}}
 </style>
 </head>
@@ -97,8 +114,7 @@ body.touch #touch{display:block}body.touch #help,body.touch #cross{display:none}
   <div id="cross"></div><div id="prompt"></div>
   <div id="tags"></div>
   <div id="tr"><div id="stats"><div id="clock">16:12</div><div id="money">₹0</div><div id="stars"></div><div class="bar" id="hp"><i></i></div></div><canvas id="mm" width="360" height="360"></canvas></div>
-  <div id="obj"></div><div id="timer"></div>
-  <div class="bar" id="bust" hidden><i></i></div>
+  <div id="job"><div id="obj"></div><div id="timer"></div><div class="bar" id="bust" hidden><i></i></div></div>
   <div id="sub"><b></b><span></span><small></small></div>
   <div id="big"></div><div id="zone"></div>
   <div id="speedo" hidden><b id="kmh">0</b><span>km/h</span><div class="bar" id="vhp"><i></i></div></div>
@@ -121,7 +137,7 @@ body.touch #touch{display:block}body.touch #help,body.touch #cross{display:none}
     <div id="prog">Building the city…</div>
     <div class="row"><span>Graphics</span><div class="seg" id="q1"><button data-q="0">Low</button><button data-q="1">High</button><button data-q="2">Ultra</button><button data-q="3">8K</button></div></div>
     <div class="keys kb"><span><b>Mouse</b>look</span><span><b>WASD</b>walk / drive</span><span><b>E</b>talk / pat / get in</span><span><b>Space</b>jump / handbrake</span><span><b>H</b>horn</span><span><b>V</b>voices on/off</span></div><div class="keys tk"><span><b>Left thumb</b>walk / drive</span><span><b>Right thumb</b>look around</span><span><b>E</b>talk / pat / get in</span></div>
-    <p class="note">Original game with invented characters. Locals speak through your device's text-to-speech voice (Hindi if installed). 8K draws 7,680 pixels wide and needs a strong graphics card.<br>People built from MakeHuman data (CC0).</p>
+    <p class="note">Original game with invented characters. Locals speak through your device's text-to-speech voice (Hindi if installed). 8K draws 7,680 pixels wide and needs a strong graphics card.<br>People built from MakeHuman data (CC0). 3D engine: three.js (MIT).</p>
   </div>
 </div>
 <div class="scr" id="lost" style="background:#120f14" hidden><div><h2 style="font:700 60px/1 Teko,sans-serif;color:var(--saf);margin:0 0 8px">Graphics card ran out of memory</h2><p class="lead">Your progress is saved. Reload the page to carry on one graphics step lower.</p></div></div>
@@ -130,12 +146,16 @@ body.touch #touch{display:block}body.touch #help,body.touch #cross{display:none}
   <div class="row"><div class="seg" id="vo"><button data-v="1">Voices on</button><button data-v="0">Voices off</button></div></div>
   <div class="keys kb"><span><b>Mouse</b>look</span><span><b>WASD</b>move</span><span><b>E</b>talk / vehicle</span><span><b>Space</b>jump / handbrake</span><span><b>H</b>horn</span></div></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/objects/Sky.js"></script>
+<script src="lib/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"><\/script>')</script>
+<script>window.THREE||document.write('<script src="https://unpkg.com/three@0.147.0/build/three.min.js"><\/script>')</script>
+<script src="lib/Sky.js"></script>
+<script>window.THREE&&!THREE.Sky&&document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/objects/Sky.js"><\/script>')</script>
+<script>window.THREE&&!THREE.Sky&&document.write('<script src="https://unpkg.com/three@0.147.0/examples/js/objects/Sky.js"><\/script>')</script>
 <script>
 {
 const $=id=>document.getElementById(id);
-if(!window.THREE){$('prog').textContent='Could not load the 3D engine. Check your connection and reload.';throw new Error('no three')}
+if(!window.THREE||!THREE.Sky){$('prog').textContent='Could not load the 3D engine. Check your connection and reload.';throw new Error('no three')}
 const V3=THREE.Vector3;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return d};
@@ -676,7 +696,7 @@ function buildProps(){
   const headG=new THREE.BoxGeometry(.4,.14,1.2);
   const lampHead=l=>{const dir=l[2]==='n'?[0,-1]:l[2]==='s'?[0,1]:l[2]==='w'?[-1,0]:l[2]==='e'?[1,0]:[1,0];return[l[0]-dir[0]*.6,7.05,l[1]-dir[1]*.6,dir]};
   inst(headG,lampHeadMat,lamps,(t,p,e,s)=>{const h=lampHead(t);p.set(h[0],h[1],h[2]);e.set(0,Math.atan2(h[3][0],h[3][1]),0);s.setScalar(1)});
-  lamps.forEach(l=>{const h=lampHead(l);l.hx=h[0];l.hz=h[2]});
+  lamps.forEach(l=>{const h=lampHead(l);l.hx=h[0];l.hz=h[2];COLP(l[0]-.09,l[1]-.09,l[0]+.09,l[1]+.09)});
   const gp=new Float32Array(lamps.length*3);lamps.forEach((l,k)=>{gp[k*3]=l.hx;gp[k*3+1]=6.85;gp[k*3+2]=l.hz});
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(gp,3));
   glowPts=new THREE.Points(gg,new THREE.PointsMaterial({map:glowTex(),size:5,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));scene.add(glowPts);
@@ -819,7 +839,7 @@ function animPerson(h,speed,dt,talk,pose,ly,lp){
   const ph=S(t*1.3+h.seed)>-.75?1:0,sy=Math.abs(S(t*9.2+S(t*3.7)*1.6))*.75+Math.abs(S(t*15.7))*.25;eul(b.jaw,T*ph*sy*.19,0,0);
   h.bl-=dt;if(h.bl<-.16)h.bl=1.6+Math.random()*3.6;const bk=pose=='down'?1:h.bl<0?1-Math.abs(h.bl/.08+1):0;eul(b.lidL,bk*.62,0,0);eul(b.lidR,bk*.62,0,0);
 }
-function lodPerson(h,d){const kq=Q>1?1.6:1,l=d>30*kq?2:d>13*kq?1:0;if(l!=h.lod){h.lod=l;h.ms.forEach((s,i)=>s.geometry=h.P.geos[i][l])}h.ms[1].visible=d<70;h.ms[0].castShadow=d<45;h.ms[1].castShadow=d<14}
+function lodPerson(h,d){const kq=Q>1?1.6:1,l=d>30*kq?2:d>13*kq?1:0;if(l!=h.lod){h.lod=l;h.ms.forEach((s,i)=>s.geometry=h.P.geos[i][l])}h.ms[1].visible=d<130;h.ms[0].castShadow=d<45;h.ms[1].castShadow=d<14}
 // ============ end people ============
 
 const CAST={named:['raju','pinky','salim','kiran','mehta'],crowd:['saree_orange','tee_red','kurta_white','salwar_teal','shirt_blue','saree_green','kurta_saffron','salwar_yellow','tee_white','saree_blue','jogger'],kids:['boy','girl'],cop:['police']};
@@ -1175,16 +1195,19 @@ function npcUpdate(n,dt){
   n.sk=(n.sk||0)+1;const every=cd<35?1:cd<70?2:4;n.ad=(n.ad||0)+dt;const anim=(sp,tk,pose,ly)=>{if(n.sk%every)return;animPerson(h,sp,n.ad,tk,pose,ly,ly&&d<7&&!n.cv||n.talkT>0?clamp(Math.atan2(h.g.position.y+h.eye*h.root.scale.y-camera.position.y,Math.max(.6,cd)),-.42,.3):0);n.ad=0};
   if(n.down>0){if(n.cv)endConv(n);n.down-=dt;h.g.rotation.x=lerp(h.g.rotation.x,-Math.PI/2,Math.min(1,dt*7));if(n.down<=0){h.g.rotation.x=0;n.flee=4}h.g.position.set(n.x,ground(n.x,n.z)+.13*Math.min(1,-h.g.rotation.x),n.z);anim(0,0,'down',0);return}
   if(curSp===h&&subT>0)n.talkT=Math.max(n.talkT,.4);
+  if(n.fixed&&n.homeA!==undefined){if(n.hx===undefined){n.hx=n.x;n.hz=n.z}if(n.flee>0)n.flee=n.sit?0:Math.min(n.flee,1.1)}
   if(n.flee>0&&n.cv)endConv(n);
   if(n.talkT>0){n.talkT-=dt;const ta=Math.atan2(pl.x-n.x,pl.z-n.z);if(!n.sit)n.a+=angDiff(ta,n.a)*Math.min(1,dt*6)}
   else if(n.flee>0){n.flee-=dt;const a=Math.atan2(n.x-(pl.veh||pl).x,n.z-(pl.veh||pl).z);const nx=n.x+Math.sin(a)*4.2*dt,nz=n.z+Math.cos(a)*4.2*dt;if(!circleHit(nx,nz,.3)){n.x=nx;n.z=nz}n.a+=angDiff(a,n.a)*Math.min(1,dt*9);moving=4.2}
   else if(n.cv){const c=n.cv,o=c.a===n?c.b:c.a;if(!npcs.includes(o)){n.cv=null;n.state='walk'}else{if(!n.sit)n.a+=angDiff(Math.atan2(o.x-n.x,o.z-n.z),n.a)*Math.min(1,dt*5);
     if(c.a===n){c.t-=dt;if(c.t<=0){const q=CONV[c.k];if(c.i>=q.length){c.i=0;c.k=(c.k+1+(Math.random()*3|0))%CONV.length;c.t=rand(3,7)}else{const l=q[c.i],w=c.i%2?c.b:c.a;c.i++;const du=clamp(l[1].length*.085,2.4,5);c.t=du+.35;w.chatting=du;if(d<20&&state==='play'){bubble(w,l,du);if(d<11&&subT<=0)speak(l,w.h,clamp(1.1-d/11,.15,.9))}}}}}}
+  else if(n.fixed&&n.hx!==undefined&&!n.sit&&Math.hypot(n.hx-n.x,n.hz-n.z)>.06){const a=Math.atan2(n.hx-n.x,n.hz-n.z),l=Math.hypot(n.hx-n.x,n.hz-n.z),st=Math.min(l,1.5*dt),nx=n.x+Math.sin(a)*st,nz=n.z+Math.cos(a)*st;
+    if(!vehicles.some(v=>Math.hypot(v.x-nx,v.z-nz)<v.t.len*.5+.35&&Math.hypot(v.x-nx,v.z-nz)<Math.hypot(v.x-n.x,v.z-n.z))){n.x=nx;n.z=nz;moving=1.5;n.a+=angDiff(a,n.a)*Math.min(1,dt*7)}}
   else if(n.state==='walk'&&!n.fixed){
     const me=pl.veh?null:pl;let blocked=me&&d<1.1&&Math.cos(Math.atan2(me.x-n.x,me.z-n.z)-n.a)>.3;
     if(blocked&&!(n.bt>time)&&state==='play'){n.bt=time+9;const l=pick(BUMP);bubble(n,l,2.6);n.chatting=2.2;if(subT<=0)speak(l,h,.9)}
     if(!blocked){n.s+=n.dir*n.sp*dt;const p=ringPt(n.i,n.j,n.s,n.dir>0?n.off:.44-n.off),gx=p[0]-n.x,gz=p[1]-n.z,g=Math.hypot(gx,gz),st=Math.min(g,n.sp*1.6*dt);if(g>.01)n.a+=angDiff(Math.atan2(gx,gz),n.a)*Math.min(1,dt*7);if(g>12){n.x=p[0];n.z=p[1]}else if(g>.001){n.x+=gx/g*st;n.z+=gz/g*st}if(g>2)n.s-=n.dir*n.sp*dt;moving=n.sp}}
-  if(n.fixed&&n.homeA!==undefined&&n.talkT<=0)n.a+=angDiff(n.homeA,n.a)*Math.min(1,dt*2);
+  if(n.fixed&&n.homeA!==undefined&&n.talkT<=0&&!moving)n.a+=angDiff(n.homeA,n.a)*Math.min(1,dt*2);
   const gy=n.gy??ground(n.x,n.z);h.g.position.set(n.x,n.sit?gy+.54-h.hy*h.root.scale.y:gy,n.z);h.g.rotation.y=n.a;
   let ly=0;if(n.sit&&n.cv){const o=n.cv.a===n?n.cv.b:n.cv.a;ly=clamp(angDiff(Math.atan2(o.x-n.x,o.z-n.z),n.a),-1,1)}else if(d<7&&!pl.veh&&state==='play'&&!(n.cv&&n.chatting>0)&&n.flee<=0){ly=angDiff(Math.atan2(pl.x-n.x,pl.z-n.z),n.a);ly=Math.abs(ly)<1.9?clamp(ly,-1.1,1.1):0}
   anim(moving,(n.talkT>0&&(curSp===h||n.solo>0))||n.chatting>0?1:0,n.sit?'sit':n.flee>0&&d<4&&pl.veh?'cower':null,ly);
@@ -1469,7 +1492,7 @@ function playerUpdate(dt){
 function hurt(n){if(deadT>0)return;pl.hp-=n;shake=Math.min(.4,shake+n*.01);if(pl.hp<=0){pl.hp=0;die('wasted')}}
 function die(kind){if(deadT>0)return;deadKind=kind;deadT=3.6;failMission(kind==='wasted'?'You blacked out':'You got arrested');
   if(kind==='busted'&&pl.veh)exitVeh(true);big(kind==='wasted'?'Behosh':'Giraftaar',kind==='wasted'?'The temple took you in. 10% of your cash is gone':'Bail: 10% of your cash',true,3.4);sfx('fail')}
-function respawn(){if(pl.veh)exitVeh(true);const p=deadKind==='wasted'?LM.temple:LM.home;pl.x=p[0];pl.z=p[1];pl.hp=100;pl.money=Math.round(pl.money*.9);Wd.lv=0;Wd.heat=0;bustT=0;endChase();save()}
+function respawn(){if(pl.veh)exitVeh(true);const p=deadKind==='wasted'?LM.temple:LM.home;pl.x=p[0]-3.2;pl.z=p[1]-.3;pl.yaw=-Math.PI/2;pl.pitch=pl.look=pl.vx=pl.vz=0;pl.hp=100;pl.money=Math.round(pl.money*.9);Wd.lv=0;Wd.heat=0;bustT=0;endChase();save()}
 
 // ============ wanted ============
 const Wd={lv:0,heat:0,cool:0,spT:0},HEAT=[0,1,4,9,16,25];
@@ -1527,8 +1550,8 @@ function pickupsUpdate(dt){const me=pl.veh||pl;for(const p of pickups){if(p.t>0)
 function toast(s){const z=$('zone');z.textContent=s;z.className='on';zoneT=1.6}
 
 // ============ missions ============
-const GIVERS={raju:{name:'Raju',look:{id:'raju'},at:'chai',off:[1.5,-.6],a:-Math.PI/2},
-  pinky:{name:'Pinky Didi',look:{id:'pinky'},at:'temple',off:[0,-.4],a:0},
+const GIVERS={raju:{name:'Raju',look:{id:'raju'},at:'chai',off:[1.9,.1],a:-Math.PI/2},
+  pinky:{name:'Pinky Didi',look:{id:'pinky'},at:'temple',off:[1.9,-.4],a:0},
   salim:{name:'Salim Bhai',look:{id:'salim'},at:'dock',off:[1.5,0],a:-Math.PI/2},
   kiran:{name:'Kiran',look:{id:'kiran'},at:'prom',off:[1.5,0],a:-Math.PI/2}};
 const L=(h,r,e)=>[h,r,e];
@@ -1618,7 +1641,7 @@ function audioTick(){if(!AC)return;const t=AC.currentTime,v=pl.veh,sp=v?Math.abs
   if(state==='play'&&Math.random()<.004)tone(t,rand(380,520),.25,.03,'square');}
 
 // ============ UI ============
-let bigT=0;function big(a,b,red,dur){const e=$('big');e.textContent=a;if(b){const s=document.createElement('small');s.textContent=b;e.append(s)}e.className='on'+(red?' red':'');bigT=dur||3}
+let bigT=0;function big(a,b,red,dur){const e=$('big');e.textContent=a;e.style.fontSize=a.length>14?'clamp(34px,min(7.4vw,11vh),84px)':'';if(b){const s=document.createElement('small');s.textContent=b;e.append(s)}e.className='on'+(red?' red':'');bigT=dur||3}
 const hc={};const setT=(id,v)=>{if(hc[id]!==v){hc[id]=v;$(id).textContent=v}};
 const mm=$('mm'),MX=mm.getContext('2d');let mapImg;
 function buildMap(){const[c,g]=cvs(500,480);g.fillStyle='#1b4e63';g.fillRect(0,0,500,480);g.translate(40,40);g.fillStyle='#3a3a3e';g.fillRect(-40,-40,SEAX+40,CITY+80);
