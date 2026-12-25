@@ -132,7 +132,7 @@ body.touch #sub{bottom:212px}body.touch #speedo{top:212px;right:14px;bottom:auto
 <div class="scr" id="title">
   <div>
     <div class="logo"><span class="a">ARINJOY</span><span class="b">सपना नगर · Sapna Nagar</span></div>
-    <p class="lead">A first-person open city by the Arabian Sea. Chai stalls, auto-rickshaws, a thousand conversations and one boy from out of town who wants it all.</p>
+    <p class="lead">A first-person open city by the Arabian Sea. Chai stalls, auto-rickshaws, a thousand conversations and one newcomer who wants it all.</p>
     <button class="btn" id="play" disabled>Loading</button>
     <div id="prog">Building the city…</div>
     <div class="row"><span>Graphics</span><div class="seg" id="q1"><button data-q="0">Low</button><button data-q="1">High</button><button data-q="2">Ultra</button><button data-q="3">8K</button></div></div>
@@ -858,15 +858,15 @@ function meUpdate(dt){if(!me3)return;const v=pl.veh,on=state!=='title'&&state!==
 
 // ============ dialogue ============
 const LINES=[
-  ['भाई, ज़रा ध्यान से चलो!','Bhai, zara dhyaan se chalo!','Brother, watch where you walk!'],
-  ['आज गर्मी बहुत है यार।','Aaj garmi bahut hai yaar.','So hot today, man.'],
+  ['अरे, ज़रा ध्यान से चलो!','Arre, zara dhyaan se chalo!','Hey, watch where you walk!'],
+  ['आज गर्मी बहुत है यार।','Aaj garmi bahut hai yaar.','It is so hot today.'],
   ['चाय पीनी है? राजू की टपरी सबसे बढ़िया है।','Chai peeni hai? Raju ki tapri sabse badhiya hai.',"Want chai? Raju's stall is the best."],
   ['ये ट्रैफिक देख के दिमाग खराब हो गया।','Yeh traffic dekh ke dimaag kharaab ho gaya.','This traffic is driving me crazy.'],
-  ['भैया, स्टेशन किधर है?','Bhaiya, station kidhar hai?','Brother, which way is the station?'],
+  ['सुनिए, स्टेशन किधर है?','Suniye, station kidhar hai?','Excuse me, which way is the station?'],
   ['कल का मैच देखा? क्या छक्का मारा!','Kal ka match dekha? Kya chhakka maara!',"Did you see yesterday's match? What a six!"],
   ['मम्मी का फोन आ रहा है, बाद में बात करते हैं।',"Mummy ka phone aa raha hai, baad mein baat karte hain.","Mom's calling, talk later."],
   ['सब्ज़ी इतनी महंगी? हद है!','Sabzi itni mehngi? Hadd hai!','Vegetables this expensive? Unbelievable!'],
-  ['अरिंजॉय भाई! क्या हाल है?','Arinjoy bhai! Kya haal hai?',"Arinjoy bro! How's it going?"],
+  ['अरे अरिंजॉय! क्या हाल है?','Arre Arinjoy! Kya haal hai?',"Hey Arinjoy! How's it going?"],
   ['लगता है बारिश आने वाली है।','Lagta hai baarish aane waali hai.','Looks like rain is coming.'],
   ['पैसा सब कुछ नहीं होता... पर बहुत कुछ होता है।','Paisa sab kuch nahi hota... par bahut kuch hota hai.',"Money isn't everything... but it's a lot."],
   ['ऑटो! ऑटो! मीटर से चलोगे?','Auto! Auto! Meter se chaloge?','Auto! Will you go by the meter?'],
@@ -880,7 +880,7 @@ const CONV=[
   [['किराया फिर बढ़ा दिया मकान मालिक ने।','Kiraaya phir badha diya makaan maalik ne.','The landlord raised the rent again.'],['क्या बोल रहे हो! पिछले महीने ही तो बढ़ाया था।','Kya bol rahe ho! Pichhle mahine hi toh badhaaya tha.','What! He raised it just last month.'],['अब तो गाँव वापस जाना पड़ेगा।','Ab toh gaon vaapas jaana padega.','I may have to go back to the village.'],['अरे नहीं यार, कुछ जुगाड़ करते हैं।','Arre nahi yaar, kuch jugaad karte hain.','No way, we will figure something out.']],
   [['शर्मा जी की बेटी की शादी में गए थे?','Sharma ji ki beti ki shaadi mein gaye the?',"Did you go to Sharma ji's daughter's wedding?"],['हाँ! पनीर तो लाजवाब था।','Haan! Paneer toh laajawaab tha.','Yes! The paneer was superb.'],['और डीजे? पूरी रात बजा!','Aur DJ? Poori raat baja!','And the DJ? Played all night!'],['मेरे तो पैर अभी तक दुख रहे हैं।','Mere toh pair abhi tak dukh rahe hain.','My feet still hurt.']],
   [['आज का मैच कौन जीतेगा?','Aaj ka match kaun jeetega?',"Who wins today's match?"],['अपनी टीम, और कौन!','Apni team, aur kaun!','Our team, who else!'],['पिछली बार भी यही बोला था तुमने।','Pichhli baar bhi yahi bola tha tumne.','You said that last time too.'],['इस बार पक्का। चाय की शर्त?','Is baar pakka. Chai ki shart?','This time for sure. Bet you a chai?']],
-  [['वो नया लड़का देखा? अरिंजॉय नाम है।','Woh naya ladka dekha? Arinjoy naam hai.','Seen that new boy? His name is Arinjoy.'],['हाँ, राजू के साथ घूमता है।','Haan, Raju ke saath ghoomta hai.','Yes, he hangs around with Raju.'],['लगता है कुछ बड़ा करने वाला है।','Lagta hai kuch bada karne waala hai.','Looks like he is up to something big.'],['या फिर पुलिस पकड़ने वाली है!','Ya phir police pakadne waali hai!','Or the police are about to catch him!']],
+  [['वो नया चेहरा देखा? अरिंजॉय नाम है।','Woh naya chehra dekha? Arinjoy naam hai.','Seen that new face in town? The name is Arinjoy.'],['हाँ, राजू का नया दोस्त है।','Haan, Raju ka naya dost hai.','Yes, a new friend of Raju.'],['लगता है कुछ बड़ा होने वाला है।','Lagta hai kuch bada hone waala hai.','Looks like something big is coming.'],['या फिर पुलिस पकड़ने वाली है!','Ya phir police pakadne waali hai!','Or the police are about to make an arrest!']],
   [['टमाटर का भाव सुना?','Tamaatar ka bhaav suna?','Heard the price of tomatoes?'],['मत पूछो। अब तो सोने के भाव मिलते हैं।','Mat poochho. Ab toh sone ke bhaav milte hain.','Do not ask. They cost as much as gold.'],['कल से सिर्फ दाल बनेगी घर पे।','Kal se sirf daal banegi ghar pe.','From tomorrow, only daal at home.']],
   [['ट्रेन फिर लेट थी आज।','Train phir late thi aaj.','The train was late again today.'],['कितनी?','Kitni?','How late?'],['पूरे चालीस मिनट! बॉस ने क्लास ले ली।','Poore chaalees minute! Boss ne class le li.','Forty full minutes! The boss gave me an earful.'],['तुम ऑटो क्यों नहीं लेते?','Tum auto kyun nahi lete?','Why not take an auto?']],
 ];
@@ -1108,7 +1108,7 @@ function vehCollisions(){
 const L3=(h,r,e)=>[h,r,e];
 const QA=[
  [L3('नमस्ते! क्या हाल है?','Namaste! Kya haal hai?','Hello! How are things?'),
-  L3('बस बढ़िया, ऊपर वाले की दया है।','Bas badhiya, upar waale ki daya hai.','All good, by the grace of God.'),L3('महीने के आखिर में हाल मत पूछो भाई!','Mahine ke aakhir mein haal mat poochho bhai!','Never ask that at the end of the month, brother!'),L3('सब ठीक! तुम बताओ, काम मिला?','Sab theek! Tum batao, kaam mila?','All fine! You tell me, did you find work?')],
+  L3('बस बढ़िया, ऊपर वाले की दया है।','Bas badhiya, upar waale ki daya hai.','All good, by the grace of God.'),L3('महीने के आखिर में हाल मत पूछो यार!','Mahine ke aakhir mein haal mat poochho yaar!','Never ask that at the end of the month, my friend!'),L3('सब ठीक! तुम बताओ, काम मिला?','Sab theek! Tum batao, kaam mila?','All fine! You tell me, did you find work?')],
  [L3('यहाँ खाने में क्या अच्छा है?','Yahaan khaane mein kya achha hai?','What is good to eat around here?'),
   L3('अन्नपूर्णा की थाली। पेट भर जाएगा, जेब नहीं कटेगी।','Annapurna ki thaali. Pet bhar jaayega, jeb nahi kategi.','The thali at Annapurna. Fills you up without emptying your pocket.'),L3('गुप्ता जी की जलेबी! गरम मिले तो दो प्लेट लेना।','Gupta ji ki jalebi! Garam mile toh do plate lena.','Gupta ji’s jalebi! If it is hot, take two plates.')],
  [L3('इस शहर में पैसा कैसे कमाते हैं?','Is shehar mein paisa kaise kamaate hain?','How does anyone make money in this city?'),
@@ -1116,7 +1116,7 @@ const QA=[
  [L3('यहाँ की पुलिस कैसी है?','Yahaan ki police kaisi hai?','What are the police like here?'),
   L3('गलती करोगे तो दो मिनट में आ जाएगी। वरना कभी नहीं।','Galti karoge toh do minute mein aa jaayegi. Varna kabhi nahi.','Do something wrong and they come in two minutes. Otherwise, never.'),L3('सितारे दिखें तो गली पकड़ो और चुपचाप बैठ जाओ।','Sitaare dikhein toh gali pakdo aur chupchaap baith jaao.','If you see stars, take a side lane and lie low.')],
  [L3('आज इतनी भीड़ क्यों है?','Aaj itni bheed kyun hai?','Why is it so crowded today?'),
-  L3('भीड़? ये तो रविवार जैसी शांति है!','Bheed? Yeh toh Ravivaar jaisi shaanti hai!','Crowded? This is as quiet as a Sunday!'),L3('शादी का मौसम है भाई। सब खरीदारी पे निकले हैं।','Shaadi ka mausam hai bhai. Sab khareedaari pe nikle hain.','It is wedding season, brother. Everyone is out shopping.')],
+  L3('भीड़? ये तो रविवार जैसी शांति है!','Bheed? Yeh toh Ravivaar jaisi shaanti hai!','Crowded? This is as quiet as a Sunday!'),L3('शादी का मौसम है ना। सब खरीदारी पे निकले हैं।','Shaadi ka mausam hai na. Sab khareedaari pe nikle hain.','It is wedding season, you know. Everyone is out shopping.')],
  [L3('आपका घर कहाँ है?','Aapka ghar kahaan hai?','Where do you live?'),
   L3('गुलमोहर कॉलोनी। छत से समंदर दिखता है, अगर गर्दन लंबी हो।','Gulmohar Colony. Chhat se samandar dikhta hai, agar gardan lambi ho.','Gulmohar Colony. You can see the sea from the roof, if you have a long neck.'),L3('कपड़ा मिल के पीछे। पानी सुबह छह बजे आता है, नींद उससे पहले जाती है।','Kapda Mill ke peechhe. Paani subah chhah baje aata hai, neend usse pehle jaati hai.','Behind Kapda Mill. The water comes at six, and sleep leaves before that.')],
  [L3('कोई सलाह दोगे मुझे?','Koi salaah doge mujhe?','Any advice for me?'),
@@ -1133,14 +1133,14 @@ const KQA=[[L3('क्या खेल रहे हो?','Kya khel rahe ho?','W
 const CQA=[[L3('सब ठीक है, साहब?','Sab theek hai, saahab?','Everything all right, officer?'),L3('हेलमेट कहाँ है? गाड़ी है? नहीं? ठीक है, चलो।','Helmet kahaan hai? Gaadi hai? Nahi? Theek hai, chalo.','Where is your helmet? Got a vehicle? No? Fine, move along.'),L3('नया चेहरा। मेरी नज़र है तुम पे।','Naya chehra. Meri nazar hai tum pe.','A new face. I have my eye on you.')]];
 const SHOPL={sweets:L3('आओ आओ! गरम जलेबी, अभी निकली है।','Aao aao! Garam jalebi, abhi nikli hai.','Come in! Hot jalebi, just out of the pan.'),cloth:L3('साड़ी, सूट, शेरवानी, सब मिलेगा। देखने के पैसे नहीं लगते।','Saree, suit, sherwani, sab milega. Dekhne ke paise nahi lagte.','Sarees, suits, sherwanis, we have it all. Looking is free.'),med:L3('सिरदर्द, बुखार, मोच? बोलो क्या चाहिए।','Sirdard, bukhaar, moch? Bolo kya chaahiye.','Headache, fever, sprain? Tell me what you need.'),hard:L3('ताला, पाइप, कील, पेंट। मज़बूत माल है।','Taala, pipe, keel, paint. Mazboot maal hai.','Locks, pipes, nails, paint. Sturdy stuff.'),food:L3('थाली अस्सी रुपये, रोटी जितनी मर्ज़ी।','Thaali assi rupaye, roti jitni marzi.','Thali for eighty rupees, as many rotis as you like.'),flower:L3('गेंदा, गुलाब, मोगरा। मंदिर के लिए या किसी खास के लिए?','Genda, gulaab, mogra. Mandir ke liye ya kisi khaas ke liye?','Marigold, rose, jasmine. For the temple, or for someone special?'),mobile:L3('स्क्रीन टूटी? दस मिनट, चाय पी के आओ।','Screen tooti? Das minute, chai pee ke aao.','Broken screen? Ten minutes, go have a chai.'),kirana:L3('आटा, चावल, चीनी। उधार कल मिलेगा।','Aata, chaawal, cheeni. Udhaar kal milega.','Flour, rice, sugar. Credit is available tomorrow.'),tailor:L3('नाप दो, परसों ले जाना। पक्का परसों।','Naap do, parson le jaana. Pakka parson.','Give me your measurements, collect it the day after tomorrow. Promise.'),books:L3('परीक्षा आ रही है क्या? गाइड है, पेन फ्री।','Pareeksha aa rahi hai kya? Guide hai, pen free.','Exams coming up? I have guides, and a free pen.'),fruit:L3('मौसमी, गन्ना, अनार। एकदम ताज़ा, सामने निकलेगा।','Mausambi, ganna, anaar. Ekdum taaza, saamne niklega.','Sweet lime, sugarcane, pomegranate. Fresh, pressed in front of you.'),elec:L3('पंखा, बल्ब, वायर। दो साल की गारंटी।','Pankha, bulb, wire. Do saal ki guarantee.','Fans, bulbs, wire. Two-year guarantee.'),stall:L3('ताज़ा फल! चालीस का किलो, आपके लिए पैंतीस।','Taaza phal! Chaalees ka kilo, aapke liye paintees.','Fresh fruit! Forty a kilo, thirty-five for you.')};
 const SELL={sweets:[40,30,'jalebi'],food:[80,60,'thali'],fruit:[30,20,'mausambi juice'],med:[120,100,'first aid'],stall:[35,20,'fruit']};
-const THANKS=[L3('लो जी, मज़े करो!','Lo ji, maze karo!','Here you go, enjoy!'),L3('फिर आना, भैया!','Phir aana, bhaiya!','Come again, brother!'),L3('छुट्टा नहीं है? चलो, ठीक है।','Chhutta nahi hai? Chalo, theek hai.','No change? Never mind, it is fine.')];
+const THANKS=[L3('लो जी, मज़े करो!','Lo ji, maze karo!','Here you go, enjoy!'),L3('फिर आना जी!','Phir aana ji!','Do come again!'),L3('छुट्टा नहीं है? चलो, ठीक है।','Chhutta nahi hai? Chalo, theek hai.','No change? Never mind, it is fine.')];
 const FN=['Sunita','Meera','Kavita','Farida','Lata','Asha','Rekha','Priya','Anjali','Geeta','Shabnam','Usha'],MN=['Rohit','Iqbal','Vikram','Suresh','Joseph','Manoj','Harpreet','Deepak','Anil','Farhan','Ganesh','Nitin'],KN=['Chintu','Guddi','Bablu','Munni','Sonu','Pihu'];
 const ARJ={pitch:1.02,vi:.4};
 // a local pointing the way: left and right are worked out from where you are facing
 function wayLine(t){const d=angDiff(Math.atan2(t[0]-pl.x,t[1]-pl.z),pl.yaw+Math.PI),m=Math.max(50,Math.round(Math.hypot(t[0]-pl.x,t[1]-pl.z)/50)*50);
   const w=Math.abs(d)<.6?['सीधे जाओ','Seedhe jaao','Go straight']:Math.abs(d)>2.4?['उल्टी तरफ जाओ, पीछे','Ulti taraf jaao, peechhe','The other way, behind you']:d>0?['बायीं तरफ जाओ','Baayin taraf jaao','Go left']:['दायीं तरफ जाओ','Daayin taraf jaao','Go right'];
   return L3(`${w[0]}, करीब ${m} मीटर।`,`${w[1]}, kareeb ${m} metre.`,`${w[2]}, about ${m} metres.`)}
-const ASKWAY={raju:L3('भाई, राजू की टपरी किधर है?','Bhai, Raju ki tapri kidhar hai?','Brother, which way is Raju’s stall?'),pinky:L3('मंदिर किधर है?','Mandir kidhar hai?','Which way is the temple?'),salim:L3('मछली डॉक किधर है?','Machhi dock kidhar hai?','Which way is the fish dock?'),kiran:L3('प्रोमेनेड किधर है?','Promenade kidhar hai?','Which way is the promenade?')};
+const ASKWAY={raju:L3('सुनिए, राजू की टपरी किधर है?','Suniye, Raju ki tapri kidhar hai?','Excuse me, which way is Raju’s stall?'),pinky:L3('मंदिर किधर है?','Mandir kidhar hai?','Which way is the temple?'),salim:L3('मछली डॉक किधर है?','Machhi dock kidhar hai?','Which way is the fish dock?'),kiran:L3('प्रोमेनेड किधर है?','Promenade kidhar hai?','Which way is the promenade?')};
 let wayT=0;
 function chatWith(n){const nm=n.nm;let q,a;
   if(n.room){q=null;a=SHOPL[n.room.kd]}
@@ -1310,7 +1310,7 @@ function cowUpdate(b,dt,d){b.sp=0;if(b.hurry>0)b.hurry-=dt;
 // drivers stop for cows, and keep waiting
 function cowAhead(v,sh,ch,vf){for(const b of beasts){if(b.kind!=='cow'||Math.abs(b.x-v.x)>24||Math.abs(b.z-v.z)>24)continue;for(const[x,z,r]of bCirc(b)){const ox=x-v.x,oz=z-v.z,f=ox*sh+oz*ch;if(f>v.t.len/2-.4&&f<v.t.len/2+3.6+Math.max(vf,0)*.95&&Math.abs(-ox*ch+oz*sh)<v.t.wid/2+r+.16)return b}}return null}
 function cowUpset(b){if(b.ut>time)return;b.ut=time+7;sfx('moo',.9);b.look=3;b.hurry=4;if(b.pose==='lie')setPose(b,'stand');b.mt=1.5;let n=null,m=24;for(const o of npcs){const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<m&&o.down<=0){m=d;n=o}}const l=pick(COWSAY);if(n){bubble(n,l,3.4);n.chatting=2.6;speak(l,n.h,.9)}else toast('Careful! Cows go first here')}
-const COWSAY=[L3('अरे! गाय है, धीरे चलाओ!','Arre! Gaay hai, dheere chalao!',"Hey! That's a cow, drive slowly!"),L3('गाय को जाने दो भाई, जल्दी क्या है?','Gaay ko jaane do bhai, jaldi kya hai?',"Let the cow go, brother, what's the hurry?")];
+const COWSAY=[L3('अरे! गाय है, धीरे चलाओ!','Arre! Gaay hai, dheere chalao!',"Hey! That's a cow, drive slowly!"),L3('गाय को जाने दो यार, जल्दी क्या है?','Gaay ko jaane do yaar, jaldi kya hai?',"Let the cow go, friend, what's the hurry?")];
 function beastHits(){for(const b of beasts){if(b.kind!=='cow')continue;for(const v of vehicles){if(Math.abs(v.x-b.x)>7||Math.abs(v.z-b.z)>7)continue;for(const[cx,cz,cr]of bCirc(b))for(const[px,pz,pr]of vCircles(v,v.x,v.z,v.h)){let dx=px-cx,dz=pz-cz;const d=Math.hypot(dx,dz),ov=cr+pr-d;if(ov<=0||d<1e-3)continue;dx/=d;dz/=d;if(!vHits(v,v.x+dx*ov,v.z+dz*ov,v.h)){v.x+=dx*ov;v.z+=dz*ov}
     const q=v.vx*dx+v.vz*dz;if(q<0){v.vx-=1.15*q*dx;v.vz-=1.15*q*dz;if(q<-1.5){impact(v,-q);if(v===pl.veh)cowUpset(b)}}}}}}
 function pushBeasts(o,r){for(const b of beasts){if(Math.abs(b.x-o.x)>3||Math.abs(b.z-o.z)>3||b.kind==='dog'&&b.pose==='stand')continue;for(const[cx,cz,cr]of bCirc(b)){const dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz),m=cr+r;if(d<m&&d>1e-4){o.x=cx+dx/d*m;o.z=cz+dz/d*m}}}}
@@ -1557,7 +1557,7 @@ const GIVERS={raju:{name:'Raju',look:{id:'raju'},at:'chai',off:[1.9,.1],a:-Math.
 const L=(h,r,e)=>[h,r,e];
 const MISSIONS=[
   {name:'Cutting Chai',giver:'raju',pay:1500,
-   intro:[['Raju',L('अरिंजॉय! आ गया तू सपना नगर में। स्वागत है, भाई!','Arinjoy! Aa gaya tu Sapna Nagar mein. Swagat hai, bhai!','Arinjoy! You made it to Sapna Nagar. Welcome, brother!')],['Raju',L('पहला काम आसान है। चार कटिंग चाय मेहता जी को पहुँचा, मेहता टावर्स में।','Pehla kaam aasaan hai. Chaar cutting chai Mehta ji ko pahuncha, Mehta Towers mein.','First job is easy. Take four cutting chais to Mehta ji at Mehta Towers.')],['Raju',L('ठंडी हो गई तो पैसे नहीं मिलेंगे!','Thandi ho gayi toh paise nahi milenge!',"If it gets cold, you don't get paid!")]],
+   intro:[['Raju',L('अरिंजॉय! सपना नगर में स्वागत है, यार!','Arinjoy! Sapna Nagar mein swagat hai, yaar!','Arinjoy! Welcome to Sapna Nagar, my friend!')],['Raju',L('पहला काम आसान है। चार कटिंग चाय मेहता जी को पहुँचा, मेहता टावर्स में।','Pehla kaam aasaan hai. Chaar cutting chai Mehta ji ko pahuncha, Mehta Towers mein.','First job is easy. Take four cutting chais to Mehta ji at Mehta Towers.')],['Raju',L('ठंडी हो गई तो पैसे नहीं मिलेंगे!','Thandi ho gayi toh paise nahi milenge!',"If it gets cold, you don't get paid!")]],
    steps:[{t:'go',p:'office',time:95,msg:'Deliver hot chai to Mehta Towers before it goes cold'}],
    outro:[['Mehta ji',L('वाह! एकदम गरम। ये लो, और राजू को बोलना मैं खुश हूँ।','Waah! Ekdum garam. Yeh lo, aur Raju ko bolna main khush hoon.',"Wow! Piping hot. Here, and tell Raju I'm happy.")],['Raju (phone)',L('पिंकी दीदी को मंदिर पे एक ऑटो वाला चाहिए। तू जा।','Pinky Didi ko mandir pe ek auto waala chahiye. Tu jaa.','Pinky Didi at the temple needs an auto driver. You go.')]]},
   {name:'Meter Down',giver:'pinky',pay:2500,
@@ -1601,7 +1601,7 @@ function missionUpdate(dt){
 const giverNPC={};
 function spawnGivers(){for(const k in GIVERS){const G=GIVERS[k],p=LM[G.at],n=spawnNPC({x:p[0]+G.off[0],z:p[1]+G.off[1],a:G.a,look:G.look,name:G.name});n.giver=k;n.homeA=G.a;n.idle=pick(LINES);giverNPC[k]=n}
   // Mehta ji at office
-  const o=LM.office,m=spawnNPC({x:o[0]+1.5,z:o[1]+.3,a:Math.PI,look:{id:'mehta'},name:'Mehta ji'});m.homeA=Math.PI;m.idle=L('आओ बेटा, चाय लाए?','Aao beta, chai laaye?','Come, son, did you bring the chai?');m.giver='mehta';
+  const o=LM.office,m=spawnNPC({x:o[0]+1.5,z:o[1]+.3,a:Math.PI,look:{id:'mehta'},name:'Mehta ji'});m.homeA=Math.PI;m.idle=L('आओ बेटा, चाय लाए?','Aao beta, chai laaye?','Come, dear, did you bring the chai?');m.giver='mehta';
   // cricket kids
   for(let k=0;k<6;k++){const n=spawnNPC({x:2*B+18+Math.random()*16,z:5*B+14+Math.random()*24,a:Math.random()*6,look:{kid:true},name:'Bachcha'});n.giver='kid';n.homeA=n.a}
   // two regulars on the chai bench, and constables on duty
