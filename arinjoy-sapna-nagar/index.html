@@ -1654,23 +1654,88 @@ const PPL={},P3=(x,y,z)=>new THREE.Vector3(x,y,z);
 // far-away version of a mesh: vertices that share a small cell become one
 function coarsen(p,u,ix,cell){const M=new Map(),n=p.length/3,rep=new Int32Array(n).fill(-1),out=[];const get=i=>{if(rep[i]>=0)return rep[i];const k=Math.round(p[i*3]/cell)+','+Math.round(p[i*3+1]/cell)+','+Math.round(p[i*3+2]/cell)+','+(u[i*2]>>12)+','+(u[i*2+1]>>12);let r=M.get(k);if(r===undefined)M.set(k,r=i);return rep[i]=r};
   for(let t=0;t<ix.length;t+=3){const a=get(ix[t]),b=get(ix[t+1]),c=get(ix[t+2]);if(a!==b&&b!==c&&a!==c)out.push(a,b,c)}return new Uint16Array(out)}
-// skin lets a little light through, eyes are wet, cloth is matt
-const SKINP=THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );','vec3 wr=vec3(.3,.12,.06)*gSk;reflectedLight.directDiffuse+=saturate((vec3(dot(geometry.normal,directLight.direction))+wr)/(1.+wr))*directLight.color*mix(1.,.45,gSk)*BRDF_Lambert(material.diffuseColor);'),FILL={value:1};
-// people: cloth creases that travel with the body, a soft shaping light, light in the eyes
+const FILL={value:1};
 const CLOTH=`uniform float uF;varying vec3 vRP;float gSk=0.,gEye=0.,gH=0.,gNear=0.;
 float h31(vec3 p){p=fract(p*vec3(.1031,.11369,.13787));p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
-function skinShader(s){s.uniforms.uF=FILL;s.vertexShader='varying vec3 vRP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRP=position;');
-  s.fragmentShader=CLOTH+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-  gEye=step(.8735,vUv.x)*step(.7572,vUv.y)*step(vUv.y,.8835);gSk=max(step(.5005,vUv.y)*step(vUv.x,.6292),step(.6296,vUv.x)*step(vUv.y,.7573));
-  gNear=(1.-smoothstep(5.,14.,length(vViewPosition)))*(1.-gSk);
-  if(gNear>0.){vec3 p=vRP+.05*vec3(n3(vRP*8.),n3(vRP*8.+31.),n3(vRP*8.+57.));float a=1.-abs(n3(p*vec3(12.,7.5,12.)+p.y*vec3(5.,0.,-4.))-.5)*2.,b=1.-abs(n3(p*vec3(25.,17.,25.)+9.)-.5)*2.,m=smoothstep(.28,.72,n3(vRP*4.5+3.));a*=a;b*=b;gH=(a*.0058*(.45+.55*m)+b*.0021*m+(n3(vRP*vec3(420.,420.,420.))-.5)*.00022*(1.-smoothstep(1.2,3.,length(vViewPosition))))*gNear;diffuseColor.rgb*=1.+gNear*(.09-.3*a*a*(.4+.6*m));}`)
-  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-  if(gNear>0.){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1)*faceDirection;normal=normalize(abs(dt)*normal+sign(dt)*(dFdx(gH)*r1+dFdy(gH)*r2));}`)
-  .replace('#include <emissivemap_fragment>',`float kl=max(dot(normal,normalize(vec3(-.45,.52,.72))),0.);totalEmissiveRadiance+=diffuseColor.rgb*(.03+.045*gSk+(.09+.17*gSk)*kl*kl)*uF;
-  totalEmissiveRadiance+=vec3(1.,.97,.92)*gEye*(.25+.75*uF)*.8*pow(max(dot(reflect(-normalize(vViewPosition),normal),normalize(vec3(-.32,.42,.85))),0.),240.);`)
-  .replace('#include <lights_physical_pars_fragment>',SKINP).replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(roughness,.5,gSk),.09,gEye);')}
+/* Numbers of one person travel in the unused part of that person's bone picture:
+   texels 160-169 face shape weights, 170 skin shade, warmth, cloth hue, cloth value, 171 blink, open mouth, sweat, dirt */
+const FPW=160,FPN=40,FACE={n:0,k:0,ex:0,ix:{},tex:{value:null},pore:{value:null},jaw:[.25,0,0,0]},NOPIC=(()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1);t.needsUpdate=true;return t})();
+const FV0=`attribute float aAO;varying float vAO;varying vec3 vRP;varying vec4 vPP,vPQ;`,FV1=`#include <skinning_pars_vertex>
+#ifdef USE_SKINNING
+vec4 pT(int i){return texelFetch(boneTexture,ivec2(i&15,i>>4),0);}
+#endif
+`,FMORPH=`uniform highp sampler2D uMT;attribute float aMid;vec3 gMP,gMN;
+void folkMorph(){gMP=vec3(0.);gMN=vec3(0.);int id=int(aMid+.5)-1;if(id<0)return;ivec2 b=ivec2((id&1)*80,id>>1);for(int j=0;j<10;j++){vec4 w=pT(${FPW}+j);for(int q=0;q<4;q++){float k=w[q];if(k!=0.){int s=(j*4+q)*2;gMP+=k*texelFetch(uMT,b+ivec2(s,0),0).xyz;gMN+=k*texelFetch(uMT,b+ivec2(s+1,0),0).xyz;}}}}
+`;
+const BMPN=`vec3 bumpN(vec3 n,float hx,float hy,float fd){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,n),r2=cross(n,sx);float dt=dot(sx,r1)*fd;return normalize(abs(dt)*n-sign(dt)*(hx*r1+hy*r2));}
+`;
+// colour of cloth turned round the colour wheel, so no two saris need be the same
+const HUE=`vec3 hueTurn(vec3 c,float a){const vec3 k=vec3(.57735);float s=sin(a),q=cos(a);return c*q+cross(k,c)*s+k*dot(k,c)*(1.-q);}
+`.replace('const vec3 k','vec3 k');
+const REDIR=`vec3 gN0=vec3(0.,0.,1.);float gThin=0.,gOil=0.;
+`+THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',`{vec3 L=directLight.direction,nl=vec3(dot(mix(geometry.normal,gN0,.85*gSk),L),dot(mix(geometry.normal,gN0,.45*gSk),L),dot(mix(geometry.normal,gN0,.25*gSk),L)),wr=vec3(.34,.13,.07)*gSk;
+ reflectedLight.directDiffuse+=saturate((nl+wr)/(1.+wr))*directLight.color*mix(1.,.62,gSk)*BRDF_Lambert(material.diffuseColor);
+ if(gThin>0.)reflectedLight.directDiffuse+=gThin*saturate(.35-dot(gN0,L))*directLight.color*vec3(.17,.028,.010);
+ if(gOil>0.)reflectedLight.directSpecular+=gOil*irradiance*BRDF_GGX(L,geometry.viewDir,geometry.normal,vec3(.030),1.,.27);}`);
+const AOF=`{vec3 a=mix(vec3(gAo),pow(vec3(gAo),vec3(.62,.92,1.04)),gSk);reflectedLight.indirectDiffuse*=a;reflectedLight.directDiffuse*=mix(vec3(1.),a,.4);float nv=saturate(dot(geometry.normal,geometry.viewDir));reflectedLight.indirectSpecular*=saturate(pow(nv+gAo,exp2(-16.*material.roughness-1.))-1.+gAo);reflectedLight.directSpecular*=mix(1.,gAo,.6);}`;
+const FFILL=`float kl=max(dot(normal,normalize(vec3(-.45,.52,.72))),0.);totalEmissiveRadiance+=diffuseColor.rgb*(.025+.02*gSk+(.075+.06*gSk)*kl*kl)*uF*gAo;`;
+function folkBody(s){UB(s);s.uniforms.uF=FILL;
+  s.vertexShader=FV0+'\n'+s.vertexShader.replace('#include <skinning_pars_vertex>',FV1).replace('#include <begin_vertex>',`#include <begin_vertex>
+vRP=position;vAO=aAO;vPP=pT(${FPW+10});vPQ=pT(${FPW+11});`);
+  s.fragmentShader='varying float vAO;varying vec4 vPP,vPQ;float gAo=1.;\n'+CLOTH+HUE+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  gSk=max(step(.5005,vUv.y)*step(vUv.x,.6292),step(.6296,vUv.x)*step(vUv.y,.7573));gEye=step(.8735,vUv.x)*step(.7572,vUv.y)*step(vUv.y,.8835);gAo=mix(1.,vAO,.9);
+  gNear=(1.-smoothstep(5.,14.,length(vViewPosition)))*(1.-gSk);float gCl=step(vUv.x,.6291)*step(vUv.y,.4995);
+  if(gSk>.5)diffuseColor.rgb*=vPP.x*mix(vec3(1.),vec3(1.05,.985,.92),vPP.y);
+  else if(gCl>.5){vec3 c=diffuseColor.rgb;float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),q=smoothstep(.45,.75,(mx-mn)/max(mx,.001));diffuseColor.rgb=mix(c,max(hueTurn(c,vPP.z),0.),q)*vPP.w;}
+  if(gNear>0.){vec3 p=vRP+.05*vec3(n3(vRP*8.),n3(vRP*8.+31.),n3(vRP*8.+57.));float a=1.-abs(n3(p*vec3(12.,7.5,12.)+p.y*vec3(5.,0.,-4.))-.5)*2.,b=1.-abs(n3(p*vec3(25.,17.,25.)+9.)-.5)*2.,m=smoothstep(.28,.72,n3(vRP*4.5+3.));a*=a;b*=b;gH=(-a*.0058*(.45+.55*m)-b*.0021*m+(n3(vRP*vec3(420.,420.,420.))-.5)*.00022*(1.-smoothstep(1.2,3.,length(vViewPosition))))*gNear;diffuseColor.rgb*=1.+gNear*(.09-.3*a*a*(.4+.6*m));}`)
+  .replace('#include <normal_fragment_maps>',`gN0=normal;
+  if(gNear>0.)normal=bumpN(normal,dFdx(gH),dFdy(gH),faceDirection);`).replace('void main() {',BMPN+'void main() {')
+  .replace('#include <emissivemap_fragment>',FFILL).replace('#include <lights_physical_pars_fragment>',REDIR).replace('#include <aomap_fragment>',AOF)
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(roughness,.52,gSk),.12,gEye);')}
+const EYEF=`
+vec3 eyeCol(vec2 e,vec3 V,vec3 d,float seed,out float cor){float r=length(e),ir=.475;cor=smoothstep(ir+.035,ir-.045,r);
+ vec2 q=e-V.xy/max(V.z,.42)*.115*cor*(1.-.75*r*r/(ir*ir));float ri=length(q)/ir,an=atan(q.y,q.x),u=an*3.1831;
+ float f1=n3(vec3(cos(an)*9.,sin(an)*9.,ri*1.3+seed)),f2=n3(vec3(cos(an)*26.,sin(an)*26.,ri*2.4+seed*2.)),f3=n3(vec3(q*34.,seed));
+ vec3 ic=mix(vec3(.088,.036,.013),vec3(.034,.014,.007),smoothstep(.40,.95,ri));ic=mix(ic,vec3(.21,.098,.034),smoothstep(.62,.36,ri)*.55*(.4+f1));ic*=.55+.75*f2+.35*f1;ic*=1.-.4*smoothstep(.55,.8,f3)*smoothstep(.4,.7,ri);
+ ic*=1.-.86*smoothstep(.80,1.02,ri);float pu=.33+.10*uF2;ic*=smoothstep(pu-.035,pu+.035,ri);
+ vec3 sc=vec3(.47,.425,.385);float vn=1.-abs(n3(vec3(e*7.+n3(vec3(e*4.,seed))*2.,seed))*2.-1.),vm=1.-abs(n3(vec3(e*15.+n3(vec3(e*8.,seed+3.))*2.,seed+7.))*2.-1.);sc=mix(sc,vec3(.52,.20,.15),(pow(vn,9.)*.55+pow(vm,10.)*.35)*smoothstep(.45,.95,r));sc*=mix(vec3(1.),vec3(1.,.93,.80),smoothstep(.4,.9,r)*.6);sc*=1.-.30*smoothstep(1.16,1.0,ri);
+ vec3 c=mix(ic,sc,smoothstep(.95,1.05,ri));
+ float up=smoothstep(.02,.40,d.y+.03),dn=smoothstep(.12,.42,-d.y),sd=smoothstep(.42,.86,abs(d.x));return c*(1.-.72*up)*(1.-.34*dn)*(1.-.5*sd);}
+`;
+function folkFace(s,P){UB(s);Object.assign(s.uniforms,{uF:FILL,uMT:FACE.tex,uPM:FACE.pore,uFM:P.fm,uHM:P.hm,uFon:P.fon,uF2:NIGHTP});
+  s.vertexShader=FV0+'\nattribute vec2 aF;attribute float aK;varying vec2 vF;varying float vK;varying vec3 vEV,vED,vEF;\n'+s.vertexShader.replace('#include <skinning_pars_vertex>',FV1+FMORPH).replace('#include <beginnormal_vertex>','folkMorph();vec3 objectNormal=normalize(vec3(normal)+gMN);')
+  .replace('#include <begin_vertex>',`vec3 transformed=position+gMP;vRP=position;vAO=aAO;vPP=pT(${FPW+10});vPQ=pT(${FPW+11});vF=aF;vK=aK;vEV=vED=vec3(0.,0.,1.);vEF=vec3(0.,0.,1.);`)
+  .replace('#include <project_vertex>',`#include <project_vertex>
+  if(aK>1.5&&aK<2.5){mat3 m=mat3(modelViewMatrix)*mat3(skinMatrix);vEV=-mvPosition.xyz*m;vED=(mat3(skinMatrix)*normal)*mat3(getBoneMatrix(4.));vEF=normalize(m[2]);}`);
+  s.fragmentShader='uniform sampler2D uFM,uHM,uPM;uniform float uFon,uF2;varying float vAO,vK;varying vec2 vF;varying vec4 vPP,vPQ;varying vec3 vEV,vED,vEF;float gAo=1.,gCor=0.,gRo=.5;int gK=0;\n'+CLOTH+EYEF+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  vec4 fc=texture2D(uFM,vF);gK=int(vK+.5);gAo=vAO;vec3 tint=vPP.x*mix(vec3(1.),vec3(1.05,.985,.92),vPP.y);
+  if(gK<=1){gSk=1.;if(gK==1)diffuseColor.rgb=mix(diffuseColor.rgb,fc.rgb,uFon);float ln=dot(diffuseColor.rgb,vec3(.3,.5,.2));gRo=mix(.50,.62,smoothstep(.05,.015,ln));gOil=smoothstep(.02,.06,ln)*(.55+.5*vPQ.z);diffuseColor.rgb*=tint;
+    if(gK==1){float ux=min(vF.x,1.-vF.x);gThin=smoothstep(.10,.075,ux)*smoothstep(.17,.23,vF.y)*smoothstep(.56,.48,vF.y);vec2 q=(vF-vec2(.5,.655))*vec2(1.,1.6);float lp=smoothstep(.10,.06,length(q))*smoothstep(1.18,1.42,diffuseColor.r/max(diffuseColor.g,.001)*.55);gRo=mix(gRo,.36,lp);gOil=mix(gOil,1.15,lp);
+      float tz=smoothstep(.12,.03,abs(vF.x-.5))*smoothstep(.62,.45,vF.y);gRo-=.07*tz;gOil+=.35*tz;}}
+  else if(gK==2){vec3 V=normalize(vEV);diffuseColor.rgb=eyeCol(vF*2.-1.,V,normalize(vED),floor(vPP.x*97.),gCor);gRo=mix(.20,.045,gCor);gEye=1.;gAo=1.;}
+  else if(gK==3){diffuseColor.rgb=vec3(.70,.60,.44);gRo=.22;gAo=.16+.84*vAO;}
+  else if(gK==4){diffuseColor.rgb=vec3(.16,.035,.030);gRo=.4;gAo=vAO*.7;}
+  else{diffuseColor.rgb=gK==5?vec3(.36,.095,.085):vec3(.36,.105,.095);gRo=.32;gAo=.1+.8*vAO;}`)
+  .replace('#include <normal_fragment_maps>',`gN0=normal;
+  float dz=length(vViewPosition);
+  if(gK==1&&dz<4.){vec2 fx=dFdx(vF),fy=dFdy(vF);float a=.0034*uFon*(1.-smoothstep(2.5,4.,dz)),b=.000085*(1.-smoothstep(.7,2.2,dz));vec2 P0=vec2(34.,25.);
+    float h0=texture2D(uHM,vF).g*a+texture2D(uPM,vF*P0).g*b,h1=texture2D(uHM,vF+fx).g*a+texture2D(uPM,(vF+fx)*P0).g*b,h2=texture2D(uHM,vF+fy).g*a+texture2D(uPM,(vF+fy)*P0).g*b;normal=bumpN(normal,h1-h0,h2-h0,faceDirection);}
+  else if(gK==2){vec3 f=normalize(vEF);normal=normalize(normal+.62*gCor*(normal-f*dot(normal,f)));}`).replace('void main() {',BMPN+'void main() {')
+  .replace('#include <emissivemap_fragment>',FFILL).replace('#include <lights_physical_pars_fragment>',REDIR).replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
+  material.specularColor=vec3(gK<=1?.028:.040);`).replace('#include <aomap_fragment>',AOF+'if(gK==2){float ry=(reflect(-geometry.viewDir,geometry.normal)*mat3(viewMatrix)).y;reflectedLight.indirectSpecular*=mix(.10,2.4,smoothstep(.12,.62,ry))*(1.-.75*smoothstep(.14,.42,vED.y));reflectedLight.directDiffuse*=.8;}')
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=gRo;')}
+// hair: light runs along the strands in two bands, one clear and one coloured
+function folkHair(s){UB(s);softAlpha(s);Object.assign(s.uniforms,{uMT:FACE.tex});
+  s.vertexShader=FV0+'\nattribute vec4 aT;varying vec3 vTan;varying float vLash;\n'+s.vertexShader.replace('#include <skinning_pars_vertex>',FV1+FMORPH).replace('#include <begin_vertex>',`folkMorph();vec3 transformed=position+gMP;vRP=position;vAO=aAO;vPP=pT(${FPW+10});vPQ=pT(${FPW+11});vLash=aMid>.5?1.:0.;vTan=normalMatrix*(mat3(skinMatrix)*aT.xyz);`);
+  s.fragmentShader='varying float vAO,vLash;varying vec3 vRP,vTan;varying vec4 vPP,vPQ;\nfloat gSh=0.;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  gSh=dot(diffuseColor.rgb,vec3(.33));if(vLash>.5)diffuseColor.rgb=vec3(.006,.005,.004);`)
+  .replace('#include <lights_physical_pars_fragment>',THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',`{vec3 L=directLight.direction,V=geometry.viewDir,N=geometry.normal,H=normalize(L+V),T=normalize(vTan+N*(gSh*14.-.35)*.10);vec3 T1=normalize(T+N*.11),T2=normalize(T-N*.16);float a=dot(T1,H),b=dot(T2,H),wl=saturate(dot(N,L)*.62+.38);
+ reflectedLight.directDiffuse+=wl*wl*directLight.color*.75*BRDF_Lambert(material.diffuseColor);float k=1.-vLash;
+ reflectedLight.directSpecular+=k*wl*directLight.color*(pow(max(0.,1.-a*a),120.)*.050+(vec3(.012)+material.diffuseColor*1.6)*pow(max(0.,1.-b*b),18.)*.55)*(.35+min(1.6,gSh*22.));}`).replace('reflectedLight.directSpecular += irradiance * BRDF_GGX','reflectedLight.directSpecular += .0*irradiance * BRDF_GGX'))
+  .replace('#include <aomap_fragment>',`{float a=mix(1.,vAO,.95);reflectedLight.indirectDiffuse*=a;reflectedLight.indirectSpecular*=a*(.25+min(2.4,gSh*34.))*(1.-vLash);reflectedLight.directDiffuse*=mix(1.,a,.6);reflectedLight.directSpecular*=a;}`)}
+const NIGHTP={value:0};
 // body shapes travel inside the json: gzip, then planar deltas
 function inflateRaw(s,n){const o=new Uint8Array(n);let p=0,b=0,c=0,w=0;const bits=k=>{while(c<k){b|=s[p++]<<c;c+=8}const v=b&((1<<k)-1);b>>>=k;c-=k;return v};
   const tree=l=>{const k=new Uint16Array(16),f=new Uint16Array(16),y=new Uint16Array(l.length);for(const x of l)k[x]++;k[0]=0;for(let i=1;i<16;i++)f[i]=f[i-1]+k[i-1];for(let i=0;i<l.length;i++)if(l[i])y[f[l[i]]++]=i;return{k,y}};
@@ -1681,40 +1746,58 @@ function inflateRaw(s,n){const o=new Uint8Array(n);let p=0,b=0,c=0,w=0;const bit
     else{const x=bits(5)+257,y=bits(5)+1,z=bits(4)+4,l=new Uint8Array(19);for(let i=0;i<z;i++)l[[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15][i]]=bits(3);const h=tree(l),r=new Uint8Array(x+y);let i=0;while(i<x+y){const q=sym(h);if(q<16)r[i++]=q;else{let v=0,k;if(q===16){v=r[i-1];k=3+bits(2)}else k=q===17?3+bits(3):11+bits(7);while(k--)r[i++]=v}}a=tree(r.subarray(0,x));d=tree(r.subarray(x))}
     for(;;){const q=sym(a);if(q<256)o[w++]=q;else if(q===256)break;else{let l=LB[q-257]+bits(LE[q-257]);const e=sym(d);let f=w-DB[e]-bits(DE[e]);while(l--)o[w++]=o[f++]}}}
   return o}
-async function unpackBody(m){const t=atob(m.d),z=new Uint8Array(t.length);for(let i=0;i<z.length;i++)z[i]=t.charCodeAt(i);m.d=null;let r;const n=z.length;
+const layoutOf=k=>{const v=k.nv,L=[[2,v*4,4],[2,v*2,2],[1,v*4,4],[1,v*4,4],[1,v*4,4]];for(const x of k.x||[])if(x==='fuv')L.push([2,v*2,2],[1,v*4,4]);else L.push([1,v*4,4]);L.push([2,k.ni,3],[2,k.nl,3]);return L};
+async function unz(d){const t=atob(d),z=new Uint8Array(t.length);for(let i=0;i<z.length;i++)z[i]=t.charCodeAt(i);let r;const n=z.length;
   if(window.DecompressionStream)try{r=new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())}catch(e){}
-  if(!r)r=inflateRaw(z.subarray(10),z[n-4]|z[n-3]<<8|z[n-2]<<16|z[n-1]<<24);
-  const buf=new ArrayBuffer(m.raw);let o=0,p=0;for(const k of m.mesh){const v=k.nv;for(const[b,c,s]of[[2,v*4,4],[2,v*2,2],[1,v*4,4],[1,v*4,4],[1,v*4,4],[2,k.ni,3],[2,k.nl,3]]){const a=b===2?new Uint16Array(buf,o,c):new Uint8Array(buf,o,c),e=c/s;for(let j=0;j<s;j++){let q=0;for(let i=0;i<e;i++){const x=r[p+j*e+i]|(b===2?r[p+c+j*e+i]<<8:0);q+=x&1?-((x+1)>>1):x>>1;a[i*s+j]=q}}p+=c*b;o+=c*b}o=(o+3)&~3}
+  return r||inflateRaw(z.subarray(10),z[n-4]|z[n-3]<<8|z[n-2]<<16|z[n-1]<<24)}
+async function unpackBody(m){const r=await unz(m.d);m.d=null;
+  const buf=new ArrayBuffer(m.raw+64);let o=0,p=0;for(const k of m.mesh){for(const[b,c,s]of layoutOf(k)){const a=b===2?new Uint16Array(buf,o,c):new Uint8Array(buf,o,c),e=c/s;for(let j=0;j<s;j++){let q=0;for(let i=0;i<e;i++){const x=r[p+j*e+i]|(b===2?r[p+c+j*e+i]<<8:0);q+=x&1?-((x+1)>>1):x>>1;a[i*s+j]=q}}p+=c*b;o+=c*b}o=(o+3)&~3}
   return buf}
+// the face shapes shared by everybody (smile, blink, wide nose, strong chin...) as one small picture of numbers
+async function loadFaces(base){const m=await fetch(base+'face.json').then(r=>{if(!r.ok)throw 0;return r.json()}),r=await unz(m.d),n=m.n,k=m.k,W=160,H=(n+1)>>1,t=new Float32Array(W*H*4),N=n*k*3,P=2*N;
+  for(let s=0;s<k;s++)for(let i=0;i<n;i++){const o=((i>>1)*W+(i&1)*80+s*2)*4;for(let c=0;c<3;c++){const q=(s*3+c)*n+i,v=(r[q]|r[N+q]<<8)<<16>>16;t[o+c]=v/32767*m.sp[s];t[o+4+c]=(r[P+q]<<24>>24)/127*m.sn[s]}}
+  const x=new THREE.DataTexture(t,W,H,THREE.RGBAFormat,THREE.FloatType);x.needsUpdate=true;FACE.tex.value=x;FACE.n=n;FACE.k=k;FACE.ex=m.ex;m.names.forEach((a,i)=>FACE.ix[a]=i);FACE.jaw=m.jaw;
+  // pores and the fine net of lines between them, one tile
+  const S=256,g=22,c=S/g,J=[];for(let i=0;i<g*g;i++)J.push([Math.random(),Math.random(),Math.random()]);const d=new Uint8Array(S*S*4);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){let a=9,b=9,w=0;const gx=x/c,gy=y/c;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const X=(gx|0)+u,Y=(gy|0)+v,j=J[((Y+g)%g)*g+(X+g)%g],e=Math.hypot(X+j[0]-gx,Y+j[1]-gy);if(e<a){b=a;a=e;w=j[2]}else if(e<b)b=e}const h=Math.min(1,(b-a)*2.2)*.75+.25-Math.max(0,1-a*3.4)*.8*w,o=(y*S+x)*4;d[o]=d[o+1]=d[o+2]=Math.max(0,Math.min(255,h*255));d[o+3]=255}
+  const pt=new THREE.DataTexture(d,S,S);pt.wrapS=pt.wrapT=THREE.RepeatWrapping;pt.generateMipmaps=true;pt.minFilter=THREE.LinearMipmapLinearFilter;pt.magFilter=THREE.LinearFilter;pt.anisotropy=4;pt.needsUpdate=true;FACE.pore.value=pt}
+async function picTex(url,w,h,srgb){const bl=await fetch(url).then(r=>{if(!r.ok)throw 0;return r.blob()});let im;try{im=await createImageBitmap(bl,{premultiplyAlpha:'none',...(w?{resizeWidth:w,resizeHeight:h,resizeQuality:'high'}:{})})}catch(e){im=await createImageBitmap(bl)}
+  const t=new THREE.Texture(im);t.flipY=false;if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;im.close()};return t}
 async function loadPerson(id,base){
-  const m=await fetch(base+id+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}),buf=await unpackBody(m);
-  const low=window.LOWTEX,tex=async(n,w,h)=>{const bl=await fetch(base+n).then(r=>{if(!r.ok)throw 0;return r.blob()});let im;try{im=await createImageBitmap(bl,{premultiplyAlpha:'none',...(low?{resizeWidth:w,resizeHeight:h,resizeQuality:'high'}:{})})}catch(e){im=await createImageBitmap(bl)}
-    const t=new THREE.Texture(im);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;im.close()};return t};
-  const [to,ta]=await Promise.all([tex((m.tex||id)+'_o.webp',1024,1024),tex((m.tex||id)+'_a.webp',512,768)]);
-  let o=0;const take=(T,n)=>{const a=new T(buf,o,n);o+=n*T.BYTES_PER_ELEMENT;return a};
-  const geos=m.mesh.map(k=>{
-    const q=take(Uint16Array,k.nv*4),u=take(Uint16Array,k.nv*2),n=take(Int8Array,k.nv*4),si=take(Uint8Array,k.nv*4),sw=take(Uint8Array,k.nv*4),I=take(Uint16Array,k.ni),L=take(Uint16Array,k.nl);o=(o+3)&~3;
-    const p=new Float32Array(k.nv*3);for(let i=0;i<k.nv;i++)for(let j=0;j<3;j++)p[i*3+j]=k.lo[j]+q[i*4+j]/65535*(k.hi[j]-k.lo[j]);
-    const nn=new Float32Array(k.nv*3);for(let i=0;i<k.nv;i++)for(let j=0;j<3;j++)nn[i*3+j]=n[i*4+j]/127;
-    const at={position:new THREE.BufferAttribute(p,3),normal:new THREE.BufferAttribute(nn,3),uv:new THREE.BufferAttribute(u,2,true),skinIndex:new THREE.BufferAttribute(si,4),skinWeight:new THREE.BufferAttribute(sw,4,true)};
-    const F2=coarsen(p,u,L,k===m.mesh[0]?.042:.05);return[I,L,F2].map(ix=>{const g=new THREE.BufferGeometry();for(const a in at)g.setAttribute(a,at[a]);g.setIndex(new THREE.BufferAttribute(ix,1));g.boundingSphere=new THREE.Sphere(P3(0,.9,0),1.5);return g})});
-  const mo=new THREE.MeshStandardMaterial({map:to,roughness:.86,bumpMap:to,bumpScale:.0025,envMapIntensity:.2,side:m.long||m.ds?THREE.DoubleSide:THREE.FrontSide}),
-        ma=soften(new THREE.MeshStandardMaterial({map:ta,color:0xd4d0cc,roughness:.62,alphaTest:.42,envMapIntensity:.12,side:THREE.DoubleSide}),true);mo.onBeforeCompile=s=>{UB(s);skinShader(s)};
-  let hb=null;{const p=geos[0][0].attributes.position,b={x0:9,x1:-9,z0:9,z1:-9,y1:0};for(let i=0;i<p.count;i++){const y=p.getY(i);if(y>m.eyey+.03){b.x0=Math.min(b.x0,p.getX(i));b.x1=Math.max(b.x1,p.getX(i));b.z0=Math.min(b.z0,p.getZ(i));b.z1=Math.max(b.z1,p.getZ(i));b.y1=Math.max(b.y1,y)}}if(b.x1>b.x0)hb=b}
-  PPL[id]={m,geos,mo,ma,hb,B:m.bones.map(b=>b[0])};
-}
+  const m=await fetch(base+id+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}),buf=await unpackBody(m),low=window.LOWTEX;
+  const [to,ta]=await Promise.all([picTex(base+(m.tex||id)+'_o.webp',low?1024:0,1024,1),picTex(base+(m.tex||id)+'_a.webp',low?512:0,768,1)]);
+  let o=0;const take=(T,n)=>{const a=new T(buf,o,n);o+=n*T.BYTES_PER_ELEMENT;return a},BA=THREE.BufferAttribute,IB=(ib,n,f,z)=>new THREE.InterleavedBufferAttribute(ib,n,f,z);
+  const geos=m.mesh.map((k,mi)=>{
+    const q=take(Uint16Array,k.nv*4),u=take(Uint16Array,k.nv*2),n=take(Int8Array,k.nv*4),si=take(Uint8Array,k.nv*4),sw=take(Uint8Array,k.nv*4),X={};for(const x of k.x||[])if(x==='fuv'){X.aF=new BA(take(Uint16Array,k.nv*2),2,true);const kd=take(Uint8Array,k.nv*4);X.aK=IB(new THREE.InterleavedBuffer(kd,4),1,0,false)}else X.aT=new BA(take(Int8Array,k.nv*4),4,true);
+    const I=take(Uint16Array,k.ni),L=take(Uint16Array,k.nl);o=(o+3)&~3;
+    const p4=new Float32Array(k.nv*4),p=new Float32Array(k.nv*3);for(let i=0;i<k.nv;i++){for(let j=0;j<3;j++)p4[i*4+j]=p[i*3+j]=k.lo[j]+q[i*4+j]/65535*(k.hi[j]-k.lo[j]);p4[i*4+3]=q[i*4+3]}
+    const ib=new THREE.InterleavedBuffer(p4,4),nb=new THREE.InterleavedBuffer(n,4),at={position:IB(ib,3,0,false),aMid:IB(ib,1,3,false),normal:IB(nb,3,0,true),aAO:IB(nb,1,3,true),uv:new BA(u,2,true),skinIndex:new BA(si,4),skinWeight:new BA(sw,4,true),...X};
+    const F2=mi<2?coarsen(p,u,L,mi?.05:.042):L;return[I,mi<2?L:I,mi<2?F2:I].map(ix=>{const g=new THREE.BufferGeometry();for(const a in at)g.setAttribute(a,at[a]);g.setIndex(new BA(ix,1));g.boundingSphere=new THREE.Sphere(P3(0,.9,0),1.5);g.P3=p;return g})});
+  const P={m,geos,B:m.bones.map(b=>b[0]),id,base,fm:{value:NOPIC},hm:{value:NOPIC},fon:{value:0},fs:0,fu:-99},mk=(f,key,o)=>{const t=new THREE.MeshStandardMaterial(o);t.onBeforeCompile=s=>f(s,P);t.customProgramCacheKey=()=>key;return t};
+  P.mo=mk(folkBody,'fb',{map:to,roughness:.86,envMapIntensity:.2,side:THREE.DoubleSide,shadowSide:THREE.FrontSide});P.mf=mk(folkFace,'ff',{map:to,roughness:.5,envMapIntensity:.42});
+  P.ma=mk(folkHair,'fh',{map:ta,roughness:.42,alphaTest:.42,envMapIntensity:.55,side:THREE.DoubleSide});P.ma.alphaToCoverage=GL2;P.M=[P.mo,P.ma,P.mf];
+  let hb=null;{const p=geos[0][0].P3,b={x0:9,x1:-9,z0:9,z1:-9,y1:0};for(let i=0;i<p.length;i+=3){const y=p[i+1];if(y>m.eyey+.03){b.x0=Math.min(b.x0,p[i]);b.x1=Math.max(b.x1,p[i]);b.z0=Math.min(b.z0,p[i+2]);b.z1=Math.max(b.z1,p[i+2]);b.y1=Math.max(b.y1,y)}}if(b.x1>b.x0)hb=b}P.hb=hb;PPL[id]=P}
+// the fine face picture of a type is fetched when somebody of that type comes close, and dropped again for others
+const FCAP=[1,4,8,12];let faceN=0;
+function faceNear(P,dt){P.fu=time;if(P.fs===2){if(P.fon.value<1)P.fon.value=Math.min(1,P.fon.value+dt*2.5);return}if(P.fs||!P.m.mesh[2]||faceN>1)return;
+  const L=Object.values(PPL).filter(q=>q.fs===2);if(L.length>=(FCAP[Q]||4)){const o=L.reduce((a,b)=>a.fu<b.fu?a:b);if(o.fu>time-2)return;o.fm.value.dispose();o.hm.value.dispose();o.fm.value=o.hm.value=NOPIC;o.fon.value=0;o.fs=0}
+  P.fs=1;faceN++;const s=Q>1?0:1024;Promise.all([picTex(P.base+P.id+'_f.webp',s,768,1),picTex(P.base+P.id+'_h.webp',s?512:0,384,0)]).then(([a,b])=>{P.fm.value=a;P.hm.value=b;P.fs=2;faceN--}).catch(()=>{P.fs=3;faceN--})}
 const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_w=new THREE.Vector3();
+const NAMED=new Set(['raju','pinky','salim','kiran','mehta','me','police']),gauss=()=>{let a=0;for(let i=0;i<4;i++)a+=Math.random();return(a-2)*1.15};
 function person(id){
   const P=PPL[id],bs=P.m.bones,by={},bones=bs.map(b=>{const k=new THREE.Bone();k.name=b[0];by[b[0]]=k;return k});
   bs.forEach((b,i)=>{const p=b[1]>=0?bs[b[1]]:null;bones[i].position.set(b[2]-(p?p[2]:0),b[3]-(p?p[3]:0),b[4]-(p?p[4]:0));if(p)bones[b[1]].add(bones[i])});
   const root=new THREE.Group(),g=new THREE.Group();g.add(root);root.add(bones[0]);root.updateMatrixWorld(true);
-  const sk=new THREE.Skeleton(bones),ms=P.geos.map((q,i)=>{const s=new THREE.SkinnedMesh(q[0],i?P.ma:P.mo);s.bind(sk,new THREE.Matrix4());s.castShadow=true;s.receiveShadow=!i;s.frustumCulled=true;root.add(s);return s});
+  const sk=new THREE.Skeleton(bones);sk.computeBoneTexture();const ms=P.geos.map((q,i)=>{const s=new THREE.SkinnedMesh(q[0],P.M[i]);s.bind(sk,new THREE.Matrix4());s.castShadow=true;s.receiveShadow=true;s.frustumCulled=true;root.add(s);return s});
   const at=n=>{const b=bs[P.B.indexOf(n)];return P3(b[2],b[3],b[4])},dir=(a,b)=>at(b).sub(at(a)).normalize(),D={};
   for(const s of'LR'){D['arm'+s]=dir('arm'+s,'fore'+s);D['fore'+s]=dir('fore'+s,'hand'+s);D['thigh'+s]=dir('thigh'+s,'shin'+s);D['shin'+s]=dir('shin'+s,'foot'+s);
     D['hand'+s]=P3(...P.m.tail[s]).sub(at('hand'+s)).normalize()}
   const kid=P.m.kid,sc=kid?(P.m.g=='female'?.87:.84):1;root.scale.setScalar(sc);
-  return{g,root,by,D,ms,id,female:P.m.g=='female',kid,long:P.m.long,H:P.m.height*sc,eye:P.m.eyey*sc,ph:Math.random()*9,bl:Math.random()*4,tk:0,lod:0,hy:at('root').y,seed:Math.random()*99,P};
-}
+  const M=sk.boneMatrices,fw=M.subarray(FPW*4,FPW*4+FPN),pp=M.subarray((FPW+10)*4,(FPW+12)*4),own=NAMED.has(id),h={g,root,by,D,ms,id,female:P.m.g=='female',kid,long:P.m.long,H:P.m.height*sc,eye:P.m.eyey*sc,ph:Math.random()*9,bl:Math.random()*4,tk:0,lod:0,hy:at('root').y,seed:Math.random()*99,P,fw,pp,sk,jp:by.jaw.position.clone(),ex:{},hs:P.m.hs||1};
+  // no two people share a face: nose, lips, chin, cheeks, brows, ears, shade of skin, colour of cloth
+  if(!own){for(let j=FACE.ex;j<FACE.k;j++)fw[j]=clamp(gauss()*.62,-.85,.85)*(kid?.55:1)*h.hs;const I=FACE.ix;fw[I.ear]*=.6;fw[I.chinH]*=.6;fw[I.jaw]*=.7;fw[I.bag]=Math.abs(fw[I.bag])*(P.m.age==='old'?1:.4)}
+  pp[0]=own?1:clamp(1+gauss()*.13,.8,1.2);pp[1]=own?0:clamp(gauss()*.5,-.6,.9);pp[2]=own||id==='kurta_white'?0:P.m.ds?Math.random()*6.283:/^tee|jogger|boy|girl/.test(id)?rand(-1.6,1.6):0;pp[3]=own?1:rand(.82,1.1);pp[6]=Math.random();
+  return h}
 // aim a limb: direction in body space -> bone rotation (every bone is axis-aligned at rest)
 const WQ={};
 function aim(h,n,pq,x,y,z,tw){const q=(WQ[n]||(WQ[n]=new THREE.Quaternion())).setFromUnitVectors(h.D[n],_v.set(x,y,z).normalize());if(tw)q.premultiply(_q.setFromAxisAngle(_v,tw));h.by[n].quaternion.copy(pq).invert().multiply(q);return q}
@@ -1761,11 +1844,39 @@ function animPerson(h,speed,dt,talk,pose,ly,lp){
   h.ly=(h.ly||0)+((ly||0)-(h.ly||0))*Math.min(1,dt*5);h.lp=(h.lp||0)+((lp||0)-(h.lp||0))*Math.min(1,dt*5);
   const nod=T*(.05*S(t*3.3)+.035*S(t*5.1)),tilt=T*.05*S(t*1.7)+(1-T)*.02*S(t*.4+h.seed),idle=(1-T)*(1-m)*.18*S(t*.31+h.seed)*(ly?0:1);
   eul(b.neck,-br*2+h.lp*.4+(pose=='ride'?-.1:0),(h.ly+idle)*.45,tilt*.5);eul(b.head,h.lp*.6+nod-.055,(h.ly+idle)*.55,tilt);
-  // syllables: quick open/close with short pauses between phrases
-  const ph=S(t*1.3+h.seed)>-.75?1:0,sy=Math.abs(S(t*9.2+S(t*3.7)*1.6))*.75+Math.abs(S(t*15.7))*.25;eul(b.jaw,T*ph*sy*.19,0,0);
-  h.bl-=dt;if(h.bl<-.16)h.bl=1.6+Math.random()*3.6;const bk=pose=='down'?1:h.bl<0?1-Math.abs(h.bl/.08+1):0;eul(b.lidL,bk*.62,0,0);eul(b.lidR,bk*.62,0,0);
+  faceAnim(h,dt,T,clamp((ly||0)-h.ly-idle*0,-.6,.6),clamp((lp||0)-h.lp,-.4,.4),pose=='down');
 }
-function lodPerson(h,d){const kq=Q>1?1.6:1,l=d>30*kq?2:d>13*kq?1:0;if(l!=h.lod){h.lod=l;h.ms.forEach((s,i)=>s.geometry=h.P.geos[i][l])}h.ms[1].visible=d<130;h.ms[0].castShadow=d<45;h.ms[1].castShadow=d<14}
+// ---- faces move: lips follow the words, eyes look about, lids blink, moods show
+const VIS={a:{open:.5,stretch:.12},A:{open:.82,stretch:.08},i:{open:.14,stretch:.55,upLip:.12},e:{open:.32,stretch:.42,loLip:.12},o:{open:.42,round:.6},u:{open:.14,purse:.6,round:.22},m:{press:.6,open:.0},f:{open:.05,upLip:.18,press:.18},s:{open:.07,stretch:.3,loLip:.3,upLip:.12},t:{open:.17,elev:.12,stretch:.1},k:{open:.26},r:{open:.2,purse:.22},_:{}},
+ VDUR={a:.095,A:.15,i:.11,e:.12,o:.13,u:.12,m:.075,f:.07,s:.085,t:.055,k:.055,r:.055,_:.05};
+function lipTrack(txt,dur){const s=(txt||'').toLowerCase(),K=[];for(let i=0;i<s.length;i++){const c=s[i],d=s[i+1]||'';let v=null;
+   if('aeiou'.includes(c)){if(c==='a'&&d==='a'){v='A';i++}else if(c==='e'&&d==='e'){v='i';i++}else if(c==='o'&&d==='o'){v='u';i++}else if(c==='a'&&(d==='i'||d==='y')){K.push(['a',.07]);v='e';i++}else if(c==='a'&&d==='u'){K.push(['a',.07]);v='o';i++}else v=c}
+   else if('mbp'.includes(c))v='m';else if('fvw'.includes(c))v=c==='w'?'u':'f';else if('szjcx'.includes(c)||c==='s'&&d==='h')v='s';else if('tdnl'.includes(c))v='t';else if('kgqh'.includes(c))v=c==='h'&&i&&'tdkgbpcs'.includes(s[i-1])?null:'k';else if(c==='r')v='r';else if(c==='y')v='i';else if(c===' ')v='_';else if(',;:-'.includes(c)){K.push(['_',.16]);continue}else if('.?!…'.includes(c)){K.push(['_',.26]);continue}
+   if(v)K.push([v,VDUR[v]])}
+  let T=0;for(const k of K)T+=k[1];const f=dur?clamp(dur/Math.max(T,.1),.55,1.7):1;let t=0;for(const k of K){k[1]*=f;const d=k[1];k[2]=t;t+=d}return{K,T:t,i:0,t:0}}
+const MOOD={calm:{smile:.06},warm:{smile:.5,squint:.35,browUp:.18},happy:{smile:.85,squint:.6,browUp:.2,upLip:.15},listen:{smile:.16,browUp:.28,browIn:.12},ask:{browUp:.55,browIn:.3,smile:.12},busy:{browDn:.25},fear:{wide:1,browIn:.9,browUp:.7,open:.32,stretch:.35,neck:.6},angry:{browDn:1,squint:.45,sneer:.45,frown:.4,press:.15,neck:.2},pain:{squint:1,browDn:.55,browIn:.6,upLip:.5,stretch:.45,open:.24,sneer:.6,neck:.5},sad:{browIn:.9,frown:.55,squint:.2},tired:{squint:.3,frown:.15}};
+const fT=new Float32Array(19);
+function moodOf(h,m,t){h.mo=m;h.moT=t||3}
+function faceAnim(h,dt,T,ry,rp,down){const w=h.fw,I=FACE.ix;if(!FACE.ex)return;const S=Math.sin,t=h.t||0;
+  if(h.moT>0){h.moT-=dt;if(h.moT<=0)h.mo=null}
+  fT.fill(0);const add=(o,k)=>{for(const n in o)fT[I[n]]+=o[n]*k};
+  add(MOOD[h.mo||(T>.3?'listen':h.mb||'calm')],1);
+  // lips
+  if(T>.05){if(!h.say||h.say.t>h.say.T+.05){if(!h.say||!h.say.once)h.say=lipTrack(pick(LINES)[1])}
+    const L=h.say;L.t+=dt;const at=x=>{const K=L.K;if(!K.length||x<0||x>=L.T)return null;let i=Math.min(L.i,K.length-1);while(i>0&&K[i][2]>x)i--;while(i<K.length-1&&K[i+1][2]<=x)i++;L.i=i;return K[i]};
+    for(const[o,k]of[[-.028,.25],[.012,.45],[.055,.30]]){const a=at(L.t+o);if(a)add(VIS[a[0]],k*T*1.15)}
+    const em=Math.max(0,S(t*1.9+h.seed))*T;fT[I.browUp]+=.35*em*em;fT[I.browIn]+=.18*Math.max(0,S(t*1.3+h.seed*2))*T}else h.say=null;
+  // eyes: small jumps from point to point, lids that follow
+  h.gt=(h.gt||0)-dt;if(h.gt<=0){h.gt=.25+Math.random()*(T>.2?1.1:2.4);const far=!ry&&!rp&&Math.random()<.5;h.gx=(Math.random()-.5)*(far?.7:.11);h.gy=(Math.random()-.5)*(far?.22:.07);if(far&&Math.abs(h.gx)>.2&&h.bl>.25&&Math.random()<.5)h.bl=0}
+  const gx=clamp(ry+h.gx,-.62,.62),gy=clamp(rp+h.gy,-.4,.42),k=1-Math.exp(-dt*38);h.ex.x=(h.ex.x||0)+(gx-(h.ex.x||0))*k;h.ex.y=(h.ex.y||0)+(gy-(h.ex.y||0))*k;const cv=clamp(.032/Math.max(.35,h.cd||9),0,.09);
+  if(h.by.eyeL){eul(h.by.eyeL,h.ex.y,h.ex.x-cv,0);eul(h.by.eyeR,h.ex.y,h.ex.x+cv,0)}
+  h.bl-=dt;if(h.bl<-.24)h.bl=(h.mo==='fear'?.5:1.2)+Math.random()*Math.random()*6;const b0=h.bl<0?-h.bl:0,bk=down?1:h.bl<0?(b0<.07?b0/.07:Math.max(0,1-(b0-.07)/.17)):0;
+  // spring towards the new face, blink at once
+  const kk=1-Math.exp(-dt*(T>.05?26:7)),k2=1-Math.exp(-dt*6);for(let i=2;i<19;i++){const q=i>=I.open&&i<=I.elev?kk:k2;w[i]+=(clamp(fT[i],0,1.15)*h.hs-w[i])*q}
+  const lid=clamp(h.ex.y*.85,-.1,.4),wd=w[I.wide]*.0,L=clamp(Math.max(bk,lid)-wd,0,1);w[I.blinkL]=L*h.hs;w[I.blinkR]=L*h.hs;if(h.ex.y<-.05)w[I.wide]=Math.max(w[I.wide],-h.ex.y*1.6);
+  const o=w[I.open]/h.hs,J=FACE.jaw;eul(h.by.jaw,J[0]*o,0,0);h.by.jaw.position.set(h.jp.x,h.jp.y+J[2]*o*h.hs,h.jp.z+J[3]*o*h.hs);h.pp[4]=L;h.pp[5]=o}
+function lodPerson(h,d){const kq=Q>1?1.6:Q?1.15:.8,l=d>30*kq?2:d>11*kq?1:0;h.cd=d;if(l!=h.lod){h.lod=l;h.ms[0].geometry=h.P.geos[0][l];h.ms[1].geometry=h.P.geos[1][l];if(h.ms[2])h.ms[2].visible=l===0}
+  if(h.ms[2]&&d<(Q>1?7:Q?4.6:3))faceNear(h.P,.016);h.ms[1].visible=d<130;h.ms[0].castShadow=d<45;h.ms[1].castShadow=d<14;if(h.ms[2])h.ms[2].castShadow=d<20}
 // ============ end people ============
 
 const CAST={named:['raju','pinky','salim','kiran','mehta'],crowd:['saree_orange','tee_red','kurta_white','salwar_teal','shirt_blue','saree_green','kurta_saffron','salwar_yellow','tee_white','saree_blue','jogger'],kids:['boy','girl'],cop:['police']};
@@ -1776,7 +1887,7 @@ function dropHuman(h){useN[h.id]=Math.max(0,(useN[h.id]||1)-1);h.ms[0].skeleton.
 // Arinjoy's own body: visible when you look down, with a full-height shadow
 let me3=null,ghost=null;
 function buildMe(){me3=person('me');for(const k of['head','neck'])me3.by[k].scale.setScalar(.001);me3.ms[1].visible=false;me3.ms[0].castShadow=false;me3.ms[0].frustumCulled=false;me3.g.visible=false;scene.add(me3.g);
-  ghost=person('shirt_blue');const P2=PPL.shirt_blue;ghost.ms.forEach((m,i)=>{m.material=(i?P2.ma:P2.mo).clone();m.material.colorWrite=false;m.material.depthWrite=false;m.receiveShadow=false;m.frustumCulled=false});ghost.g.visible=false;scene.add(ghost.g)}
+  ghost=person('shirt_blue');const P2=PPL.shirt_blue;ghost.ms.forEach((m,i)=>{m.material=P2.M[i].clone();m.material.colorWrite=false;m.material.depthWrite=false;m.receiveShadow=false;m.frustumCulled=false});ghost.g.visible=false;scene.add(ghost.g)}
 function meUpdate(dt){if(!me3)return;const v=pl.veh,on=state!=='title'&&state!=='load'&&deadT<=0;me3.g.visible=ghost.g.visible=on;if(!on)return;
   const sp=v?0:Math.hypot(pl.vx,pl.vz),pose=v?(v.type==='scooter'||v.type==='auto'?'ride':'drive'):null;
   for(const h of[me3,ghost]){animPerson(h,sp,dt,0,pose,0,0);if(v){const s=v.t.seat,sh=Math.sin(v.h),ch=Math.cos(v.h),b=s[2]-.09;h.g.position.set(v.x+s[0]*ch+b*sh,ground(v.x,v.z)+s[1]-h.eye-.02,v.z-s[0]*sh+b*ch);h.g.rotation.y=v.h;gripUpdate(h,gripOf(v.type),v.steer,.09)}
@@ -2645,7 +2756,7 @@ function skyUpdate(){
   const cl=AIR.veil;SKU.uNg.value=smooth(-1,-11,el);SKU.uMk.value=smooth(-1,-9,el);SKU.uSd.value.setRGB(T[0],T[1],T[2]).multiplyScalar(55*day);SKU.uSC.value.setRGB(...(day>0?T.map((t,k)=>Math.pow(t,.72)*SUNE*day+A[k]*0):[.05*mo,.062*mo,.085*mo]));SKU.uAm.value.setRGB(A[0],A[1],A[2]);SKU.uT.value=time%1000;CLD.dir.copy(day>0?sunV:MOOND);{const w=SKU.uW.value,d=Math.min(.1,Math.max(0,time-(AIR.lt??time)));AIR.lt=time;w.x+=d*.021;w.y+=d*.011}
   if(P||renderer.capabilities.isWebGL2)if(state!=='load'||!CLD.ready)cloudsStep();
   renderer.toneMappingExposure=AIR.ex*IN.ex;WET.v=lerp(.3,1,Math.max(night,golden*.8));
-  FILL.value=lerp(.42,.22,night);const wi=lerp(0,.62,smooth(.0,1,night+golden*.3));facadeMats.forEach(m=>m.emissiveIntensity=wi);stockMats.forEach(m=>m.emissiveIntensity=.16+.42*night+.1*golden);signMat.emissiveIntensity=.5*night+.06*golden;nameM.emissiveIntensity=.22*night;palM.emissiveIntensity=.3+night*2.4;
+  FILL.value=lerp(.42,.22,night);NIGHTP.value=night;const wi=lerp(0,.62,smooth(.0,1,night+golden*.3));facadeMats.forEach(m=>m.emissiveIntensity=wi);stockMats.forEach(m=>m.emissiveIntensity=.16+.42*night+.1*golden);signMat.emissiveIntensity=.5*night+.06*golden;nameM.emissiveIntensity=.22*night;palM.emissiveIntensity=.3+night*2.4;
   lampHeadMat.emissiveIntensity=night*6;glowPts.material.opacity=night*.75;
   headM.emissiveIntensity=.3+night*3;tailM.emissiveIntensity=.4+night*2;
   _ld.copy(day>0?sunV:MOOND);if(_ld.y<.085){_ld.y=.085;_ld.normalize()}aimSun(sunL,_ld,me.x,me.z,110);if(sunN.visible)aimSun(sunN,_ld,camera.position.x-Math.sin(pl.yaw)*5.5,camera.position.z-Math.cos(pl.yaw)*5.5,18);
@@ -2763,7 +2874,7 @@ const step=(msg)=>new Promise(r=>{$('prog').textContent=msg;requestAnimationFram
   await step('Planting trees, raising lamps…');buildProps();templeBuild();{const h=bAt(LM.home[0],LM.home[1]-2.2);if(h)h.home=1}buildBlobs();buildMap();buildBeam();initPickups();
   await step('Calling the people…');
   window.LOWTEX=Q===0;const first=['raju','pinky','salim','kiran','mehta','police','boy','girl','shirt_blue','me','saree_orange','tee_red','kurta_white','salwar_teal'],rest=CAST.crowd.filter(k=>!first.includes(k));let got=0;
-  try{await Promise.all([...['cow','dog'].map(k=>loadAnimal(k,'people/').catch(()=>{})),...first.map(k=>loadPerson(k,'people/').then(()=>{$('prog').textContent=`Calling the people… ${++got}/${first.length}`}))])}catch(e){$('play').textContent='Could not load';$('prog').textContent='The character files did not load. Check your connection and reload the page.';return}
+  try{await loadFaces('people/');await Promise.all([...['cow','dog'].map(k=>loadAnimal(k,'people/').catch(()=>{})),...first.map(k=>loadPerson(k,'people/').then(()=>{$('prog').textContent=`Calling the people… ${++got}/${first.length}`}))])}catch(e){$('play').textContent='Could not load';$('prog').textContent='The character files did not load. Check your connection and reload the page.';return}
   rest.forEach(k=>loadPerson(k,'people/').catch(()=>{}));buildMe();
   await step('Waking up the city…');pl.x=LM.chai[0];pl.z=LM.chai[1];spawnGivers();for(let k=0;k<20;k++)spawnTraffic(false,k<9?24:0);for(let k=0;k<26;k++)spawnNPC(null,k<18?5:0);roomUpdate(0,true);parkUpdate(0,true);placeBeasts();
   skyUpdate();
